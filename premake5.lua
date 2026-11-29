@@ -142,7 +142,8 @@ project "Hazel"
 	filter "system:linux"
 		defines
 		{
-			"GLFW_INCLUDE_NONE"
+			"GLFW_INCLUDE_NONE",
+			"STBI_NO_SIMD"
 		}
 
 	filter "configurations:Debug"
