@@ -139,6 +139,12 @@ project "Hazel"
 
 		pchheader "src/hzpch.h"
 
+	filter "system:linux"
+		defines
+		{
+			"GLFW_INCLUDE_NONE"
+		}
+
 	filter "configurations:Debug"
 		defines "HZ_DEBUG"
 		runtime "Debug"
