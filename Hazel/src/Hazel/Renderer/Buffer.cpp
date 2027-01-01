@@ -13,8 +13,9 @@ VertexBuffer* VertexBuffer::Create(float* vertices, uint32_t size)
 {
     switch (Renderer::GetAPI())
     {
-    case RendererAPI::API::None: {
-        HZ_CORE_ASSERT(false, "Renderer API::None is currently not supported!");
+    case RendererAPI::API::None:
+    case RendererAPI::API::DX11: {
+        HZ_CORE_ASSERT(false, "Unsupported renderer API!");
         return nullptr;
     }
     case RendererAPI::API::OpenGL: {
@@ -30,8 +31,9 @@ IndexBuffer* IndexBuffer::Create(uint32_t* indices, uint32_t count)
 {
     switch (Renderer::GetAPI())
     {
-    case RendererAPI::API::None: {
-        HZ_CORE_ASSERT(false, "Renderer API::None is currently not supported!");
+    case RendererAPI::API::None:
+    case RendererAPI::API::DX11: {
+        HZ_CORE_ASSERT(false, "Unsupported renderer API!");
         return nullptr;
     }
     case RendererAPI::API::OpenGL: {

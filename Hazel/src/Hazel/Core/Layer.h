@@ -20,13 +20,13 @@ public:
     virtual void OnDetach()
     {
     }
-    virtual void OnUpdate(Timestep timestep)
+    virtual void OnUpdate(Timestep)
     {
     }
     virtual void OnImGuiRender()
     {
     }
-    virtual void OnEvent(Event& event)
+    virtual void OnEvent(Event&)
     {
     }
 

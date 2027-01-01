@@ -17,9 +17,8 @@ Application* Application::s_Instance = nullptr;
 Application::Application()
 {
     HZ_CORE_ASSERT(!s_Instance, "Application already exists!");
-    s_Instance = this;
-
     m_Window = Window::Create();
+    s_Instance = this;
     m_Window->SetEventCallback(BIND_EVENT_FN(OnEvent));
 
     Renderer::Init();
@@ -82,7 +81,7 @@ void Application::Run()
     }
 }
 
-bool Application::OnWindowClose(WindowCloseEvent& e)
+bool Application::OnWindowClose(WindowCloseEvent&)
 {
     m_Running = false;
     return true;

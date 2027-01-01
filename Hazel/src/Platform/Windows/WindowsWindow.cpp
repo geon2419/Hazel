@@ -7,12 +7,12 @@
 
 #include "Platform/OpenGL/OpenGLContext.h"
 
-#include <glad/glad.h>
+#include <stdexcept>
 
 namespace Hazel
 {
 
-static bool s_GLFWInitialized = false;
+static unsigned int s_WindowCount = 0;
 
 static void GLFWErrorCallback(int error, const char* description)
 {
@@ -24,9 +24,17 @@ std::unique_ptr<Window> Window::Create(const WindowProps& props)
     return std::make_unique<WindowsWindow>(props);
 }
 
-WindowsWindow::WindowsWindow(const WindowProps& props)
+WindowsWindow::WindowsWindow(const WindowProps& props) : m_Window(nullptr)
 {
-    Init(props);
+    try
+    {
+        Init(props);
+    }
+    catch (...)
+    {
+        Shutdown();
+        throw;
+    }
 }
 
 WindowsWindow::~WindowsWindow()
@@ -42,13 +50,11 @@ void WindowsWindow::Init(const WindowProps& props)
 
     HZ_CORE_INFO("Creating window {0} ({1}, {2})", props.Title, props.Width, props.Height);
 
-    if (!s_GLFWInitialized)
+    if (s_WindowCount == 0)
     {
-        // TODO: glfwTerminate on system shutdown
-        int success = glfwInit();
-        HZ_CORE_ASSERT(success, "Could not initialize GLFW!");
+        if (!glfwInit())
+            throw std::runtime_error("Could not initialize GLFW");
         glfwSetErrorCallback(GLFWErrorCallback);
-        s_GLFWInitialized = true;
     }
 
 #ifdef HZ_PLATFORM_MACOS
@@ -61,7 +67,9 @@ void WindowsWindow::Init(const WindowProps& props)
     m_Window = glfwCreateWindow(static_cast<int>(props.Width), static_cast<int>(props.Height), m_Data.Title.c_str(),
                                 nullptr, nullptr);
 
-    HZ_CORE_ASSERT(m_Window, "Failed to create GLFW window!");
+    if (!m_Window)
+        throw std::runtime_error("Failed to create GLFW window");
+    ++s_WindowCount;
 
     m_Context = std::make_unique<OpenGLContext>(m_Window);
     m_Context->Init();
@@ -86,7 +94,7 @@ void WindowsWindow::Init(const WindowProps& props)
         data.EventCallback(event);
     });
 
-    glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
+    glfwSetKeyCallback(m_Window, [](GLFWwindow* window, int key, int, int action, int) {
         WindowData& data = *static_cast<WindowData*>(glfwGetWindowUserPointer(window));
 
         switch (action)
@@ -115,7 +123,7 @@ void WindowsWindow::Init(const WindowProps& props)
         data.EventCallback(event);
     });
 
-    glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int mods) {
+    glfwSetMouseButtonCallback(m_Window, [](GLFWwindow* window, int button, int action, int) {
         WindowData& data = *static_cast<WindowData*>(glfwGetWindowUserPointer(window));
 
         switch (action)
@@ -151,7 +159,14 @@ void WindowsWindow::Init(const WindowProps& props)
 void WindowsWindow::Shutdown()
 {
     m_Context.reset();
-    glfwDestroyWindow(m_Window);
+    if (m_Window)
+    {
+        glfwDestroyWindow(m_Window);
+        m_Window = nullptr;
+        --s_WindowCount;
+    }
+    if (s_WindowCount == 0)
+        glfwTerminate();
 }
 
 void WindowsWindow::OnUpdate()

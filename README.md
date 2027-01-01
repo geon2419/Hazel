@@ -6,6 +6,15 @@
 
 저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
 
+### C++ 표준과 컴파일러 경고
+
+Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
+
+- Apple Clang: `-Wall -Wextra -Wpedantic`
+- MSVC: `/W4 /permissive- /Zc:__cplusplus`
+
+세 타깃의 외부 헤더는 시스템 헤더 경로로 구분합니다. GLFW, Glad, ImGui는 자체 빌드 설정을 유지하며, 프로젝트 전체에 `-Werror`나 `/WX`를 적용하지 않습니다.
+
 ### Premake 5.0.0 준비
 
 로컬 생성 스크립트는 Premake 5.0.0만 사용합니다. `PATH`에 이 버전이 있으면 별도 다운로드가 필요 없습니다. 다른 버전을 사용 중이거나 Premake가 없다면 다음 중 해당하는 명령으로 [공식 배포본](https://github.com/premake/premake-core/releases/tag/v5.0.0)을 저장소 안에 내려받습니다.

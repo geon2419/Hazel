@@ -21,6 +21,9 @@ static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type)
 {
     switch (type)
     {
+    case Hazel::ShaderDataType::None:
+        HZ_CORE_ASSERT(false, "ShaderDataType::None has no OpenGL base type!");
+        return 0;
     case Hazel::ShaderDataType::Float:
         return GL_FLOAT;
     case Hazel::ShaderDataType::Float2:
