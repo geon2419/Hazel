@@ -1,0 +1,12 @@
+#!/bin/sh
+
+repo_root=$(git rev-parse --show-toplevel)
+"$repo_root/tools/check-conventions.sh" --commit-msg "$1"
+status=$?
+
+if [ $status -ne 0 ]; then
+  echo "commit-msg: convention check failed" >&2
+  exit $status
+fi
+
+exit 0
