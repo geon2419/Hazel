@@ -2,6 +2,7 @@
 
 #include "Hazel/Core/LayerStack.h"
 
+#include <list>
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
@@ -17,9 +18,10 @@ public:
     static inline int DestructorCallCount = 0;
     static inline int AttachCount = 0;
     static inline int DetachCount = 0;
-    static inline std::vector<std::string> Events;
+    static inline std::list<std::string> Events;
 
-    explicit CountingLayer(const std::string& name, bool fail = false) : Layer(name), m_Fail(fail)
+    explicit CountingLayer(const std::string& name, bool fail = false)
+        : Layer(name), m_Fail(fail), m_DestroyEvent{"destroy " + name}
     {
     }
 
@@ -40,7 +42,8 @@ public:
     ~CountingLayer() override
     {
         ++DestructorCallCount;
-        Events.push_back("destroy " + GetName());
+        // Transfer the preallocated event without allocating in the destructor.
+        Events.splice(Events.end(), m_DestroyEvent);
     }
 
     static void Reset()
@@ -51,6 +54,7 @@ public:
 
 private:
     bool m_Fail;
+    std::list<std::string> m_DestroyEvent;
 };
 
 static std::vector<Layer*> Snapshot(const LayerStack& stack)
@@ -167,7 +171,8 @@ TEST_CASE("LayerStack detaches each attachment once across removal and reinserti
         REQUIRE(owned.get() == observer);
         REQUIRE_FALSE(stack.PopOverlay(observer));
         REQUIRE(CountingLayer::DetachCount == 1);
-        REQUIRE(stack.PushLayer(std::move(owned)) == observer);
+        auto* reinserted = stack.PushLayer(std::move(owned));
+        REQUIRE(reinserted == observer);
         REQUIRE_FALSE(owned);
         REQUIRE(CountingLayer::AttachCount == 2);
         REQUIRE(CountingLayer::DestructorCallCount == 0);
@@ -188,9 +193,9 @@ TEST_CASE("LayerStack releases normal layers before overlays and ImGui last", "[
         REQUIRE(Snapshot(stack).empty());
         stack.Clear();
     }
-    const std::vector<std::string> expected = {"attach ImGui",    "attach Scene",  "attach Overlay",
-                                               "detach Scene",    "destroy Scene", "detach Overlay",
-                                               "destroy Overlay", "detach ImGui",  "destroy ImGui"};
+    const std::list<std::string> expected = {"attach ImGui",    "attach Scene",  "attach Overlay",
+                                             "detach Scene",    "destroy Scene", "detach Overlay",
+                                             "destroy Overlay", "detach ImGui",  "destroy ImGui"};
     REQUIRE(CountingLayer::Events == expected);
     REQUIRE(CountingLayer::DestructorCallCount == 3);
 }

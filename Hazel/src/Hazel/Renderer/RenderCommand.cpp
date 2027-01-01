@@ -5,5 +5,5 @@
 
 namespace Hazel
 {
-RendererAPI* RenderCommand::s_RendererAPI = new OpenGLRendererAPI;
+const Scope<RendererAPI> RenderCommand::s_RendererAPI = std::make_unique<OpenGLRendererAPI>();
 }

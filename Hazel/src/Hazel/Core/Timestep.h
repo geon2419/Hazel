@@ -14,11 +14,11 @@ public:
     {
         return m_Time;
     }
-    float GetSeconds() const
+    [[nodiscard]] float GetSeconds() const
     {
         return m_Time;
     }
-    float GetMilliseconds() const
+    [[nodiscard]] float GetMilliseconds() const
     {
         return m_Time * 1000.0f;
     }

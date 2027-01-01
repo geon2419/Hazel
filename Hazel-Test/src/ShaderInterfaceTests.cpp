@@ -38,7 +38,7 @@ public:
         Calls.push_back(name);
         Matrices.push_back(value);
     }
-    const std::string& GetName() const override
+    [[nodiscard]] const std::string& GetName() const override
     {
         static const std::string name = "RecordingShader";
         return name;

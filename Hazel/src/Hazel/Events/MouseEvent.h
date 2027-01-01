@@ -12,16 +12,16 @@ public:
     {
     }
 
-    inline float GetX() const
+    [[nodiscard]] inline float GetX() const
     {
         return m_MouseX;
     }
-    inline float GetY() const
+    [[nodiscard]] inline float GetY() const
     {
         return m_MouseY;
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "MouseMovedEvent: " << m_MouseX << ", " << m_MouseY;
@@ -42,16 +42,16 @@ public:
     {
     }
 
-    inline float GetXOffset() const
+    [[nodiscard]] inline float GetXOffset() const
     {
         return m_XOffset;
     }
-    inline float GetYOffset() const
+    [[nodiscard]] inline float GetYOffset() const
     {
         return m_YOffset;
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "MouseScrolledEvent: " << m_XOffset << ", " << m_YOffset;
@@ -67,7 +67,7 @@ private:
 class MouseButtonEvent : public Event
 {
 public:
-    inline int GetMouseButton() const
+    [[nodiscard]] inline int GetMouseButton() const
     {
         return m_Button;
     }
@@ -88,7 +88,7 @@ public:
     {
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "MouseButtonPressedEvent: " << m_Button;
@@ -105,7 +105,7 @@ public:
     {
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "MouseButtonReleasedEvent: " << m_Button;

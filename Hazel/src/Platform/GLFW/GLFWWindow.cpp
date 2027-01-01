@@ -8,6 +8,7 @@
 #include "Platform/OpenGL/OpenGLContext.h"
 
 #include <stdexcept>
+#include <utility>
 
 namespace Hazel
 {
@@ -44,6 +45,9 @@ GLFWWindow::~GLFWWindow()
 
 void GLFWWindow::Init(const WindowProps& props)
 {
+    if (!std::in_range<int>(props.Width) || !std::in_range<int>(props.Height))
+        throw std::out_of_range("Window dimensions exceed GLFW limits");
+
     m_Data.Title = props.Title;
     m_Data.Width = props.Width;
     m_Data.Height = props.Height;
@@ -83,10 +87,12 @@ void GLFWWindow::Init(const WindowProps& props)
     glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height) {
         WindowData& data = *static_cast<WindowData*>(glfwGetWindowUserPointer(window));
 
-        data.Width = width;
-        data.Height = height;
+        if (width < 0 || height < 0)
+            return;
+        data.Width = static_cast<unsigned int>(width);
+        data.Height = static_cast<unsigned int>(height);
 
-        WindowResizeEvent event(width, height);
+        WindowResizeEvent event(data.Width, data.Height);
         data.EventCallback(event);
     });
 
@@ -121,7 +127,9 @@ void GLFWWindow::Init(const WindowProps& props)
 
     glfwSetCharCallback(m_Window, [](GLFWwindow* window, unsigned int keycode) {
         WindowData& data = *static_cast<WindowData*>(glfwGetWindowUserPointer(window));
-        KeyTypedEvent event(keycode);
+        if (!std::in_range<int>(keycode))
+            return;
+        KeyTypedEvent event(static_cast<int>(keycode));
         data.EventCallback(event);
     });
 

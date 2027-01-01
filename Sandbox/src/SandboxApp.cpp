@@ -149,7 +149,7 @@ public:
         {
             for (int x = 0; x < 20; x++)
             {
-                glm::vec3 pos(x * 0.11f, y * 0.11f, 0.0f);
+                glm::vec3 pos(static_cast<float>(x) * 0.11f, static_cast<float>(y) * 0.11f, 0.0f);
                 glm::mat4 transform = glm::translate(glm::mat4(1.0f), pos) * scale;
                 Hazel::Renderer::Submit(m_FlatColorShader, m_SquareVA, transform);
             }
@@ -197,13 +197,9 @@ public:
         // PushLayer(std::make_unique<ExampleLayer>());
         PushLayer(std::make_unique<Sandbox2D>());
     }
-
-    ~Sandbox()
-    {
-    }
 };
 
-Hazel::Application* Hazel::CreateApplication()
+Hazel::Scope<Hazel::Application> Hazel::CreateApplication()
 {
-    return new Sandbox();
+    return std::make_unique<Sandbox>();
 }

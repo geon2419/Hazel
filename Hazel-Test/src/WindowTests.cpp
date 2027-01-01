@@ -23,11 +23,11 @@ public:
     void OnUpdate() override
     {
     }
-    unsigned int GetWidth() const override
+    [[nodiscard]] unsigned int GetWidth() const override
     {
         return 0;
     }
-    unsigned int GetHeight() const override
+    [[nodiscard]] unsigned int GetHeight() const override
     {
         return 0;
     }
@@ -37,11 +37,11 @@ public:
     void SetVSync(bool) override
     {
     }
-    bool IsVSync() const override
+    [[nodiscard]] bool IsVSync() const override
     {
         return false;
     }
-    void* GetNativeWindow() const override
+    [[nodiscard]] void* GetNativeWindow() const override
     {
         return nullptr;
     }

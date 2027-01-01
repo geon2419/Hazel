@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 #include "Hazel/Core/Core.h"
 #include "Hazel/Core/Log.h"
 
@@ -75,7 +77,7 @@ struct BufferElement
     {
     }
 
-    uint32_t GetComponentCount() const
+    [[nodiscard]] uint32_t GetComponentCount() const
     {
         switch (Type)
         {
@@ -118,30 +120,30 @@ public:
     {
         CalculateOffsetsAndStride();
     }
-    virtual ~BufferLayout() = default;
-    inline const std::vector<BufferElement>& GetElements() const
+
+    [[nodiscard]] inline const std::vector<BufferElement>& GetElements() const
     {
         return m_Elements;
     }
-    inline uint32_t GetStride() const
+    [[nodiscard]] inline uint32_t GetStride() const
     {
         return m_Stride;
     }
 
-    std::vector<BufferElement>::iterator begin()
+    [[nodiscard]] std::vector<BufferElement>::iterator begin()
     {
         return m_Elements.begin();
     }
-    std::vector<BufferElement>::iterator end()
+    [[nodiscard]] std::vector<BufferElement>::iterator end()
     {
         return m_Elements.end();
     }
 
-    std::vector<BufferElement>::const_iterator begin() const
+    [[nodiscard]] std::vector<BufferElement>::const_iterator begin() const
     {
         return m_Elements.begin();
     }
-    std::vector<BufferElement>::const_iterator end() const
+    [[nodiscard]] std::vector<BufferElement>::const_iterator end() const
     {
         return m_Elements.end();
     }
@@ -164,7 +166,7 @@ private:
     uint32_t m_Stride = 0;
 };
 
-class VertexBuffer
+class VertexBuffer : private Pinned
 {
 public:
     virtual ~VertexBuffer() = default;
@@ -172,13 +174,13 @@ public:
     virtual void Bind() const = 0;
     virtual void Unbind() const = 0;
 
-    virtual const BufferLayout& GetLayout() const = 0;
+    [[nodiscard]] virtual const BufferLayout& GetLayout() const = 0;
     virtual void SetLayout(const BufferLayout& layout) = 0;
 
     [[nodiscard]] static Ref<VertexBuffer> Create(std::span<const float> vertices);
 };
 
-class IndexBuffer
+class IndexBuffer : private Pinned
 {
 public:
     virtual ~IndexBuffer() = default;
@@ -186,7 +188,7 @@ public:
     virtual void Bind() const = 0;
     virtual void Unbind() const = 0;
 
-    virtual uint32_t GetCount() const = 0;
+    [[nodiscard]] virtual uint32_t GetCount() const = 0;
 
     [[nodiscard]] static Ref<IndexBuffer> Create(std::span<const uint32_t> indices);
 };

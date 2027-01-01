@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
 #include "Hazel/Core/Timestep.h"
 #include "Hazel/Events/Event.h"
 
@@ -7,11 +8,11 @@
 
 namespace Hazel
 {
-class Layer
+class Layer : private Pinned
 {
 public:
     Layer(const std::string& name = "Layer");
-    virtual ~Layer();
+    virtual ~Layer() = default;
 
     // Each attachment has one matching detach, including rollback if OnAttach throws.
     virtual void OnAttach()
@@ -31,7 +32,7 @@ public:
     {
     }
 
-    inline const std::string& GetName() const
+    [[nodiscard]] inline const std::string& GetName() const
     {
         return m_DebugName;
     }
