@@ -6,23 +6,34 @@
 
 저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
 
-### Windows Setup/Build (x64)
+### Premake 5.0.0 준비
 
-1. Visual Studio 2026(Desktop development with C++) 및 MSBuild, LLVM를 설치합니다.
-2. `premake5`를 준비합니다.
-`GenerateProjects.bat`는 `vendor\bin\premake\premake5.exe` 경로를 사용합니다.
-3. Visual Studio 솔루션을 생성합니다: `.\GenerateProjects.bat` (또는 `premake5 vs2026`)
-4. 테스트를 빌드합니다:
-`msbuild .\Hazel.sln /m /t:Hazel-Test /p:Configuration=Debug /p:Platform=x64`
-5. 샌드박스를 빌드합니다:
-`msbuild .\Hazel.sln /m /t:Sandbox /p:Configuration=Debug /p:Platform=x64`
-6. 실행 파일:
-`.\bin\Debug-windows-x64\Hazel-Test\Hazel-Test.exe`
-`.\bin\Debug-windows-x64\Sandbox\Sandbox.exe`
+로컬 생성 스크립트는 Premake 5.0.0만 사용합니다. `PATH`에 이 버전이 있으면 별도 다운로드가 필요 없습니다. 다른 버전을 사용 중이거나 Premake가 없다면 다음 중 해당하는 명령으로 [공식 배포본](https://github.com/premake/premake-core/releases/tag/v5.0.0)을 저장소 안에 내려받습니다.
+
+- macOS arm64: `./tools/setup-premake.sh --download`
+- Windows x64 PowerShell: `.\tools\setup-premake.ps1 -Download`
+
+다운로드 시 압축 파일과 실행 파일의 SHA-256을 검사합니다. 이후에는 `build/premake/5.0.0/` 아래의 플랫폼별 캐시를 우선 사용하며 매번 실행 파일의 해시와 버전을 확인합니다. 캐시 검증에 실패하면 해당 파일을 확인하고 별도로 옮긴 뒤 다시 내려받습니다. 일반 빌드 명령은 Premake를 설치하거나 시스템 설정을 바꾸지 않습니다.
+
+프로젝트 설정은 `premake5.lua`에서 수정하고 IDE 파일은 다시 생성합니다. 생성된 솔루션, 프로젝트, `compile_commands.json`은 커밋하지 않습니다.
+
+### Windows 빌드와 테스트 (x64)
+
+Visual Studio의 C++ 데스크톱 개발 워크로드와 MSBuild를 설치합니다. Visual Studio 2022 개발자 PowerShell에서 다음 명령을 실행합니다.
+
+```powershell
+.\GenerateProjects.bat
+msbuild .\Hazel.sln /m /t:Hazel-Test /p:Configuration=Debug /p:Platform=x64
+msbuild .\Hazel.sln /m /t:Sandbox /p:Configuration=Debug /p:Platform=x64
+.\bin\Debug-windows-x86_64\Hazel-Test\Hazel-Test.exe
+.\bin\Debug-windows-x86_64\Sandbox\Sandbox.exe
+```
+
+Release는 명령과 경로의 `Debug`를 `Release`로 바꿉니다. Visual Studio 2026을 사용하려면 `.\GenerateProjects.bat vs2026`으로 생성하고 MSBuild에 `Hazel.sln` 대신 `Hazel.slnx`를 전달합니다.
 
 ### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
-Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 터미널에서 Git, `xcodebuild`, `xcrun`, `premake5`, `clang-format`을 실행할 수 있어야 합니다. macOS 기본 Bash 3.2와 Premake 5.0.0에서 확인했습니다.
+Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, `clang-format`을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
 
 처음 한 번 `./tools/setup.sh`를 실행합니다. 도구 버전을 출력하고 누락된 서브모듈만 내려받은 뒤 커밋과 필수 파일을 확인합니다. 도구를 설치하거나 Git 훅 설정을 바꾸지 않습니다.
 
@@ -40,13 +51,14 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 ./tools/format.sh            # 검사만 수행 (--check와 동일)
 ./tools/format.sh --fix      # 소스 포맷 수정
 ./tools/generate.sh          # Xcode 프로젝트만 생성
+./tools/generate.sh compilecommands  # build/local-macos/compile_commands.json 생성
 ./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
 ./tools/test.sh Debug        # Hazel-Test 빌드 후 테스트
 ```
 
 `build.sh`와 `test.sh`는 프로젝트 생성부터 시작하므로 따로 `generate.sh`를 실행할 필요가 없습니다. 두 명령 모두 `Debug` 대신 `Release`를 지정할 수 있습니다. 각 명령의 인자는 `--help`로 확인합니다.
 
-생성 스크립트는 기존 `GenerateProjects.sh`를 별도 디렉터리에서 실행합니다. 루트에서 직접 실행하면 서브모듈이 추적하는 `ImGui.xcodeproj`를 덮어쓸 수 있으므로 Xcode에서는 `build/local-macos/Hazel.xcworkspace`를 엽니다.
+`./GenerateProjects.sh`와 `./tools/generate.sh`는 모두 `build/local-macos`에서 프로젝트를 생성합니다. Xcode에서는 `build/local-macos/Hazel.xcworkspace`를 엽니다. 루트에서 `premake5 xcode4`를 직접 실행하면 서브모듈이 추적하는 `ImGui.xcodeproj`를 덮어쓸 수 있습니다.
 
 실행 파일은 아래 경로에 있습니다. Sandbox가 `Sandbox/assets`를 찾을 수 있도록 저장소 루트에서 실행합니다.
 

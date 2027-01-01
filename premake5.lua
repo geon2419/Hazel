@@ -43,292 +43,115 @@ filter {}
 include "Hazel/vendor/GLFW"
 include "Hazel/vendor/Glad"
 include "Hazel/vendor/imgui"
--- include "Hazel/vendor/glm"
 
-project "Hazel-Config"
-	location "."
-	kind "Utility"
-	language "C++"
+-- The compilation database only supports targets that compile source files.
+if _ACTION ~= "compilecommands" then
+	project "Hazel-Config"
+		location "."
+		kind "Utility"
+		language "C++"
+		files { ".clang-format", "premake5.lua", "tools/lint.ps1" }
+end
 
+local function FirstPartyProject(name, projectKind)
+	project(name)
+		location(name)
+		kind(projectKind)
+		language "C++"
+		cppdialect "C++17"
+		staticruntime "on"
+		targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+		objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+		files { "%{prj.name}/src/**.h", "%{prj.name}/src/**.cpp" }
+
+	filter "system:windows"
+		systemversion "latest"
+		defines { "HZ_PLATFORM_WINDOWS" }
+		buildoptions { "/utf-8" }
+
+	filter "system:macosx"
+		defines { "HZ_PLATFORM_MACOS", "GLFW_INCLUDE_NONE", "GL_SILENCE_DEPRECATION" }
+
+	filter "configurations:Debug"
+		defines { "HZ_DEBUG", "HZ_ENABLE_ASSERTS" }
+		runtime "Debug"
+		symbols "on"
+
+	filter "configurations:Release"
+		defines { "HZ_RELEASE" }
+		runtime "Release"
+		optimize "on"
+
+	filter "configurations:Dist"
+		defines { "HZ_DIST" }
+		runtime "Release"
+		optimize "on"
+
+	filter {}
+end
+
+FirstPartyProject("Hazel", "StaticLib")
 	files
 	{
-		".clang-format",
-		"premake5.lua",
-		"tools/lint.ps1"
+		"Hazel/vendor/stb_image/**.h",
+		"Hazel/vendor/stb_image/**.cpp",
+		"Hazel/vendor/glm/glm/**.hpp",
+		"Hazel/vendor/glm/glm/**.inl"
 	}
 
-project "Hazel"
-	location "Hazel"
-	kind "StaticLib"
-	language "C++"
-	cppdialect "C++17"
-	staticruntime "on"
-
-	targetdir ("bin/" .. outputdir .. "/%{prj.name}")
-	objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
-
-	files
-	{
-		"%{prj.name}/src/**.h",
-		"%{prj.name}/src/**.cpp",
-		"%{prj.name}/vendor/stb_image/**.h",
-		"%{prj.name}/vendor/stb_image/**.cpp",
-		"%{prj.name}/vendor/glm/glm/**.hpp",
-		"%{prj.name}/vendor/glm/glm/**.inl"
-	}
-
-	defines
-	{
-		"_CRT_SECURE_NO_WARNINGS"
-	}
-
+	defines { "_CRT_SECURE_NO_WARNINGS" }
 	includedirs
 	{
-		"%{prj.name}/src",
-		"%{prj.name}/vendor/spdlog/include",
+		"Hazel/src",
+		"Hazel/vendor/spdlog/include",
 		"%{IncludeDir.GLFW}",
 		"%{IncludeDir.Glad}",
 		"%{IncludeDir.ImGui}",
 		"%{IncludeDir.glm}",
-		"%{IncludeDir.stb_image}",
+		"%{IncludeDir.stb_image}"
 	}
-
 	externalincludedirs
 	{
-		"%{prj.name}/vendor/spdlog/include",
+		"Hazel/vendor/spdlog/include",
 		"%{IncludeDir.GLFW}",
 		"%{IncludeDir.Glad}",
 		"%{IncludeDir.ImGui}",
 		"%{IncludeDir.glm}"
 	}
-
-	links
-	{
-		"GLFW",
-		"Glad",
-		"ImGui"
-	}
-
+	links { "GLFW", "Glad", "ImGui" }
 	pchheader "hzpch.h"
 	pchsource "Hazel/src/hzpch.cpp"
 
 	filter "system:windows"
-		systemversion "latest"
-
-		defines
-		{
-			"HZ_PLATFORM_WINDOWS",
-			"HZ_BUILD_DLL",
-			"GLFW_INCLUDE_NONE"
-		}
-
-		links
-		{
-			"opengl32.lib"
-		}
-
-		buildoptions { "/utf-8" }
+		defines { "HZ_BUILD_DLL", "GLFW_INCLUDE_NONE" }
+		links { "opengl32.lib" }
 
 	filter "system:macosx"
-		defines
-		{
-			"HZ_PLATFORM_MACOS",
-			"GLFW_INCLUDE_NONE",
-			"GL_SILENCE_DEPRECATION"
-		}
-
 		pchheader "src/hzpch.h"
 
 	filter "system:linux"
-		defines
-		{
-			"GLFW_INCLUDE_NONE",
-			"STBI_NO_SIMD"
-		}
+		defines { "GLFW_INCLUDE_NONE", "STBI_NO_SIMD" }
 
-	filter "configurations:Debug"
-		defines "HZ_DEBUG"
-		runtime "Debug"
-		symbols "on"
+	filter {}
 
-		defines
-		{
-			"HZ_ENABLE_ASSERTS"
-		}
-
-	filter "configurations:Release"
-		defines "HZ_RELEASE"
-		runtime "Release"
-		optimize "on"
-
-	filter "configurations:Dist"
-		defines "HZ_DIST"
-		runtime "Release"
-		optimize "on"
-
-project "Sandbox"
-	location "Sandbox"
-	kind "ConsoleApp"
-	language "C++"
-	cppdialect "C++17"
-	staticruntime "on"
-
-	targetdir ("bin/" .. outputdir .. "/%{prj.name}")
-	objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
-
-	files
-	{
-		"%{prj.name}/src/**.h",
-		"%{prj.name}/src/**.cpp"
-	}
-
-	includedirs
-	{
-		"Hazel/vendor/spdlog/include",
-		"Hazel/src",
-		"Hazel/vendor",
-		"%{IncludeDir.glm}"
-	}
-
-	externalincludedirs
-	{
-		"Hazel/vendor/spdlog/include",
-		"%{IncludeDir.glm}"
-	}
-
-	links
-	{
-		"Hazel",
-		"ImGui"
-	}
-
-	filter "system:windows"
-		systemversion "latest"
-
-		defines
-		{
-			"HZ_PLATFORM_WINDOWS"
-		}
-
-		buildoptions { "/utf-8" }
+local function ConsoleProject(name)
+	FirstPartyProject(name, "ConsoleApp")
+	includedirs { "Hazel/vendor/spdlog/include", "Hazel/src", "Hazel/vendor", "%{IncludeDir.glm}" }
+	externalincludedirs { "Hazel/vendor/spdlog/include", "%{IncludeDir.glm}" }
+	links { "Hazel" }
 
 	filter "system:macosx"
-		defines
-		{
-			"HZ_PLATFORM_MACOS",
-			"GLFW_INCLUDE_NONE",
-			"GL_SILENCE_DEPRECATION"
-		}
+		links { "Cocoa.framework", "IOKit.framework", "CoreVideo.framework", "OpenGL.framework" }
 
-		links
-		{
-			"Cocoa.framework",
-			"IOKit.framework",
-			"CoreVideo.framework",
-			"OpenGL.framework"
-		}
+	filter {}
+end
 
-	filter "configurations:Debug"
-		defines "HZ_DEBUG"
-		runtime "Debug"
-		symbols "on"
+ConsoleProject("Sandbox")
+	links { "ImGui" }
+	files { "Sandbox/assets/shaders/**.glsl", "Sandbox/packages.config" }
 
-		defines
-		{
-			"HZ_ENABLE_ASSERTS"
-		}
-
-	filter "configurations:Release"
-		defines "HZ_RELEASE"
-		runtime "Release"
-		optimize "on"
-
-	filter "configurations:Dist"
-		defines "HZ_DIST"
-		runtime "Release"
-		optimize "on"
-
-project "Hazel-Test"
-	location "Hazel-Test"
-	kind "ConsoleApp"
-	language "C++"
-	cppdialect "C++17"
-	staticruntime "on"
-
-	targetdir ("bin/" .. outputdir .. "/%{prj.name}")
-	objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
-
-	files
-	{
-		"%{prj.name}/src/**.h",
-		"%{prj.name}/src/**.cpp"
-	}
-
-	includedirs
-	{
-		"Hazel/vendor/spdlog/include",
-		"Hazel/src",
-		"Hazel/vendor",
-		"%{IncludeDir.glm}",
-		"%{IncludeDir.Catch2}"
-	}
-
-	externalincludedirs
-	{
-		"Hazel/vendor/spdlog/include",
-		"%{IncludeDir.glm}",
-		"%{IncludeDir.Catch2}"
-	}
-
-	links
-	{
-		"Hazel"
-	}
-
-	filter "system:windows"
-		systemversion "latest"
-
-		defines
-		{
-			"HZ_PLATFORM_WINDOWS"
-		}
-
-		buildoptions { "/utf-8" }
-
-	filter "system:macosx"
-		defines
-		{
-			"HZ_PLATFORM_MACOS",
-			"GLFW_INCLUDE_NONE",
-			"GL_SILENCE_DEPRECATION"
-		}
-
-		links
-		{
-			"Cocoa.framework",
-			"IOKit.framework",
-			"CoreVideo.framework",
-			"OpenGL.framework"
-		}
-
-	filter "configurations:Debug"
-		defines "HZ_DEBUG"
-		runtime "Debug"
-		symbols "on"
-
-		defines
-		{
-			"HZ_ENABLE_ASSERTS"
-		}
-
-	filter "configurations:Release"
-		defines "HZ_RELEASE"
-		runtime "Release"
-		optimize "on"
-
-	filter "configurations:Dist"
-		defines "HZ_DIST"
-		runtime "Release"
-		optimize "on"
+ConsoleProject("Hazel-Test")
+	includedirs { "%{IncludeDir.Catch2}" }
+	externalincludedirs { "%{IncludeDir.Catch2}" }
 
 filter {}

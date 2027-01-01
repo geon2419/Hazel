@@ -96,9 +96,11 @@ Makefile
 
 # Premake generated files (regenerate with GenerateProjects.bat)
 *.sln
+*.slnx
 *.vcxproj
 *.vcxproj.filters
 *.vcxproj.user
+compile_commands.json
 
 # Premake/Xcode generated files (regenerate with GenerateProjects.sh)
 *.xcodeproj/
