@@ -24,7 +24,7 @@ def main():
     sdk = Path(sys.argv[3]) if sys.argv[3] else None
     if sdk and (not sdk.is_dir() or not sdk.is_absolute()):
         raise SystemExit(f"Invalid macOS SDK: {sdk}")
-    required = {"-std=c++20", "-DHZ_DEBUG", "-DGLFW_INCLUDE_NONE", "-DHZ_ENABLE_ASSERTS", "-Werror"}
+    required = {"-std=c++23", "-DHZ_DEBUG", "-DGLFW_INCLUDE_NONE", "-DHZ_ENABLE_ASSERTS", "-Werror"}
     required.update({"-DHZ_PLATFORM_MACOS", "-DGL_SILENCE_DEPRECATION"} if sdk else {"-DHZ_PLATFORM_LINUX"})
     root = Path(__file__).resolve().parents[1]
     expected = set()
@@ -42,7 +42,7 @@ def main():
         if path in selected:
             raise SystemExit(f"Ambiguous compile commands for {path}")
         if not required.issubset(args):
-            raise SystemExit(f"Missing Debug C++20 target flags for {path}")
+            raise SystemExit(f"Missing Debug C++23 target flags for {path}")
         entry["arguments"] = args
         selected[path] = entry
 

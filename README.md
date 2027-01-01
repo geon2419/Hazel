@@ -19,7 +19,7 @@ ImGui 타깃에서 데모와 GLFW, OpenGL3 백엔드를 각각 한 번만 빌드
 
 ### C++ 표준과 컴파일러 경고
 
-Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
+Hazel, Sandbox, Hazel-Test는 C++23을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 MSVC를 사용합니다. 외부 라이브러리는 각 타깃의 설정을 유지합니다(ImGui는 C++17, Catch2와 stb_image는 C++20).
 
 - Apple Clang, GCC: `-Wall -Wextra -Wpedantic -Werror`. 부호와 정밀도 변환, 변수 가림, enum 분기 누락, 비가상 소멸자, C 스타일 캐스팅 등도 검사합니다. 전체 목록은 `premake5.lua`의 `FirstPartyProject`에 있습니다.
 - MSVC: `/W4 /WX /permissive- /Zc:__cplusplus`. Premake의 `fatalwarnings { "All" }`로 자체 타깃에만 경고를 오류로 처리합니다.
@@ -48,6 +48,10 @@ Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 
 
 ### Ubuntu 24.04 LTS 빌드와 테스트 (x64 / arm64)
 
+Ubuntu 24.04의 기본 컴파일러인 GCC 13을 권장합니다. 새 C++23 표준 라이브러리 기능을 도입할 때도 GCC 13에서 사용할 수 있는지 확인하세요. GCC 9와 10은 `-std=c++23` 옵션을 인식하지 못합니다.
+
+C++23 전환 시 GCC 11.5, 12.4, 13.3, 14.2로 Debug와 Release 빌드 및 단위 테스트를 검증했습니다. ARM64에서는 직접 빌드하고 실행했으며, x64는 ARM64에서 교차 컴파일한 뒤 QEMU로 테스트했습니다.
+
 저장소의 GLFW를 X11 백엔드로 빌드합니다. 시스템 GLFW는 설치하지 않아도 됩니다. Ubuntu x64에서는 Premake 배포본을 내려받고, arm64에서는 SHA-256을 확인한 동일 버전의 소스를 로컬에서 빌드한 뒤 캐시 검사용 해시를 기록합니다. `uuid-dev`는 arm64에서 Premake를 빌드할 때 필요합니다.
 
 ```bash
@@ -75,7 +79,9 @@ Sandbox 실행에는 OpenGL 4.1 Core 이상과 X11 디스플레이가 필요합�
 
 ### Windows 빌드와 테스트 (x64)
 
-Visual Studio의 C++ 데스크톱 개발 워크로드와 MSBuild를 설치합니다. Visual Studio 2022 개발자 PowerShell에서 다음 명령을 실행합니다.
+Visual Studio의 C++ 데스크톱 개발 워크로드와 MSBuild를 설치합니다. 정식 `/std:c++23` 옵션을 사용하려면 [Visual Studio 2026 18.12 이상](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes)과 해당 옵션을 지원하는 MSVC 도구 집합을 사용하세요. Visual Studio 2022에서는 [`/std:c++23preview`를 지원하는 버전](https://learn.microsoft.com/ko-kr/cpp/build/reference/std-specify-language-standard-version?view=msvc-170)이 필요합니다.
+
+기본 생성 대상은 Visual Studio 2022입니다. 개발자 PowerShell에서 다음 명령을 실행합니다.
 
 ```powershell
 .\GenerateProjects.bat
@@ -206,13 +212,12 @@ GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표�
 
 ```bash
 ./tools/check.sh --report-status
-./tools/build-parallels.sh --arch x64 --config Release --test --report-status
-./tools/build-parallels.sh --arch arm64 --config Release --test --report-status
+./tools/build-parallels.sh --arch x64 --config Debug --test --report-status
+./tools/build-parallels.sh --arch arm64 --config Debug --test --report-status
 ```
 
 - `local/macos-arm64`: `tools/check.sh --report-status` (포맷, clang-tidy, Debug·Release 빌드와 테스트, ASan·UBSan)
-- `local/windows-x64`: `tools/build-parallels.sh --arch x64 --test --report-status`
-- `local/windows-arm64`: `tools/build-parallels.sh --arch arm64 --test --report-status`
+- `local/windows-x64`, `local/windows-arm64`: 해당 아키텍처의 빌드와 테스트(기본값 Debug). Debug와 Release가 같은 상태 이름을 사용하므로 아키텍처별로 마지막에 전송한 결과만 표시됩니다.
 
 작업 트리와 서브모듈에 미커밋 변경이 있으면 전송을 거부합니다. `--report-status`는 원격에 푸시된 커밋 SHA에서 실행해야 하며, 커밋을 수정(amend·rebase)해 SHA가 바뀌면 다시 실행해야 합니다. Windows 스크립트는 `--test`를 함께 지정해야 상태를 전송합니다.
 
