@@ -21,16 +21,17 @@ Application::Application()
 
     Renderer::Init();
 
-    auto imgui = std::make_unique<ImGuiLayer>();
-    auto* observer = imgui.get();
     s_Instance = this; // ImGui needs the window during attachment.
     try
     {
+        auto imgui = std::make_unique<ImGuiLayer>();
+        auto* observer = imgui.get();
         PushOverlay(std::move(imgui));
         m_ImGuiLayer = observer;
     }
     catch (...)
     {
+        Renderer::Shutdown();
         s_Instance = nullptr;
         throw;
     }
@@ -38,9 +39,10 @@ Application::Application()
 
 Application::~Application()
 {
-    // Layers still need Application::Get() and the window's current GL context.
+    // Layers and renderers still need Application::Get() and the window's current GL context.
     m_ImGuiLayer = nullptr;
     m_LayerStack.Clear();
+    Renderer::Shutdown();
     s_Instance = nullptr;
 }
 
