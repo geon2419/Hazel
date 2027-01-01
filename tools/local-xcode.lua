@@ -1,4 +1,5 @@
--- Loaded as build/local-macos/premake5.lua for Xcode and compilecommands.
+-- Shared local entry for Xcode, GNU Make and compilecommands.
+-- Keep this filename for existing build/local-macos/premake5.lua symlinks.
 -- Keep generated projects and binaries together, outside the submodules.
 local out = _WORKING_DIR
 local root = path.getabsolute("../..", out)
@@ -7,7 +8,7 @@ include(root)
 workspace "Hazel"
     location(out)
 
-if _ACTION == "xcode4" then
+if _ACTION ~= "compilecommands" then
     project "Hazel-Config"
         location(out)
 end

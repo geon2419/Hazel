@@ -1,4 +1,5 @@
-#pragma once
+#ifndef HAZEL_HZPCH_H
+#define HAZEL_HZPCH_H
 
 #include <algorithm>
 #include <functional>
@@ -18,3 +19,5 @@
 #ifdef HZ_PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
+
+#endif // HAZEL_HZPCH_H

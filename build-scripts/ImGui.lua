@@ -16,3 +16,9 @@ project "ImGui"
         backends .. "imgui_impl_opengl3.h", backends .. "imgui_impl_opengl3.cpp",
         backends .. "imgui_impl_opengl3_loader.h"
     }
+
+    filter "system:linux"
+        -- Match GLFW.lua even when the host also has Wayland headers.
+        defines { "IMGUI_IMPL_GLFW_DISABLE_WAYLAND=" }
+
+    filter {}
