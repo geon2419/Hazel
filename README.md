@@ -88,7 +88,7 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 
 Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 Git Bash를 찾아 실행합니다. Git 경로와 파일 내용을 PowerShell 문자열로 변환하지 않습니다. `.gitattributes`는 셸 스크립트와 커밋 전 훅의 줄바꿈을 LF로 유지합니다.
 
-기존 Windows CI(`ci-format.yml`)는 버전을 고정하지 않아 캐시에 남은 이전 clang-format을 사용할 수 있습니다. 이 경우 검사 스크립트가 필요한 버전과 실제 버전을 출력하고 실패합니다.
+Windows GitHub Actions에서 Git Bash가 찾은 clang-format이 지정 버전과 다르거나 없으면 `tools/lint.ps1`이 러너 임시 폴더의 Python 가상환경에 지정 버전을 설치합니다. 포맷 검사에만 해당 실행 파일을 우선 사용하며, 설치나 버전 확인에 실패하면 검사를 중단합니다. 로컬에서는 자동으로 설치하지 않습니다.
 
 | 작업 | Bash | Windows PowerShell |
 | --- | --- | --- |

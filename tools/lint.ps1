@@ -30,6 +30,27 @@ function Report-LintIssue {
     }
 }
 
+function Get-CIFormatBin {
+    $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'llvm-version.txt') -Raw).Trim()
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid clang-format version." }
+    if (!$env:RUNNER_TEMP) { throw "Missing RUNNER_TEMP." }
+
+    $venv = Join-Path $env:RUNNER_TEMP ("hazel-format-" + [Guid]::NewGuid().ToString('N'))
+    Write-Host "[lint] Preparing clang-format $version in runner temp."
+    & python -I -m venv $venv | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Failed to create clang-format environment." }
+    $python = Join-Path $venv 'Scripts\python.exe'
+    & $python -I -m pip install --only-binary=:all: --no-deps "clang-format==$version" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Failed to install clang-format $version." }
+
+    # Git Bash needs the native binary, not the Python entry point in Scripts.
+    $bin = Join-Path $venv 'Lib\site-packages\clang_format\data\bin'
+    if (!(Test-Path -LiteralPath (Join-Path $bin 'clang-format.exe') -PathType Leaf)) {
+        throw "Missing native clang-format executable."
+    }
+    return $bin
+}
+
 function Invoke-LintScript {
     param([string]$Script, [string[]]$Options = @())
 
@@ -43,8 +64,19 @@ function Invoke-LintScript {
     } else {
         $bash = (Get-Command bash -CommandType Application).Source
     }
-    & $bash --noprofile --norc "./tools/$Script" @Options
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $originalPath = $env:PATH
+    try {
+        if ($env:OS -eq 'Windows_NT' -and $env:GITHUB_ACTIONS -eq 'true' -and $Script -eq 'lint.sh') {
+            & $bash --noprofile --norc -c './tools/format-version.sh >/dev/null 2>&1'
+            if ($LASTEXITCODE -ne 0) {
+                $env:PATH = "$(Get-CIFormatBin);$originalPath"
+            }
+        }
+        & $bash --noprofile --norc "./tools/$Script" @Options
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } finally {
+        $env:PATH = $originalPath
+    }
 }
 
 function Invoke-FormatLint {
