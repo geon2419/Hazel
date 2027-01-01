@@ -3,6 +3,8 @@
 #include "Hazel/Renderer/Renderer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -48,6 +50,32 @@ public:
     std::vector<glm::mat4> Matrices;
 };
 } // namespace
+
+TEST_CASE("Missing shader lookups leave the name available", "[ShaderLibrary]")
+{
+    ShaderLibrary library;
+    REQUIRE_THROWS_AS(static_cast<void>(library.Get("alias")), std::out_of_range);
+    auto shader = std::make_shared<RecordingShader>();
+    library.Add("alias", shader);
+    REQUIRE(library.Get("alias") == shader);
+}
+
+TEST_CASE("Duplicate registrations preserve the original shader", "[ShaderLibrary]")
+{
+    ShaderLibrary library;
+    auto original = std::make_shared<RecordingShader>();
+    library.Add(original);
+    REQUIRE_THROWS_AS(library.Add(std::make_shared<RecordingShader>()), std::invalid_argument);
+    REQUIRE(library.Get(original->GetName()) == original);
+}
+
+TEST_CASE("Neither shader registration overload accepts null", "[ShaderLibrary]")
+{
+    ShaderLibrary library;
+    REQUIRE_THROWS_AS(library.Add("alias", nullptr), std::invalid_argument);
+    REQUIRE_THROWS_AS(library.Add(nullptr), std::invalid_argument);
+    REQUIRE_THROWS_AS(static_cast<void>(library.Get("alias")), std::out_of_range);
+}
 
 TEST_CASE("Renderer binds the shader before uploading scene and object matrices", "[ShaderInterface]")
 {

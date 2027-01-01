@@ -35,14 +35,13 @@ public:
 class ShaderLibrary
 {
 public:
+    // Null shaders and duplicate names throw std::invalid_argument without changing the library.
     void Add(const Ref<Shader>& shader);
     void Add(const std::string& name, const Ref<Shader>& shader);
     Ref<Shader> Load(const std::string& filepath);
     Ref<Shader> Load(const std::string& name, const std::string& filepath);
-    [[nodiscard]] Ref<Shader> Get(const std::string& name);
-
-private:
-    [[nodiscard]] bool Exists(const std::string& name) const;
+    // Throws std::out_of_range for an unknown name.
+    [[nodiscard]] Ref<Shader> Get(const std::string& name) const;
 
 private:
     std::unordered_map<std::string, Ref<Shader>> m_Shaders;

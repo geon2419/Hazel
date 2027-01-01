@@ -4,6 +4,8 @@
 #include "Platform/OpenGL/OpenGLShader.h"
 #include "Renderer.h"
 
+#include <stdexcept>
+
 namespace Hazel
 {
 Ref<Shader> Shader::Create(const std::string& filepath)
@@ -40,14 +42,17 @@ Ref<Shader> Shader::Create(const std::string& name, const std::string& vertexSou
 
 void ShaderLibrary::Add(const Ref<Shader>& shader)
 {
-    auto& name = shader->GetName();
-    Add(name, shader);
+    if (!shader)
+        throw std::invalid_argument("Cannot register a null shader");
+    Add(shader->GetName(), shader);
 }
 
 void ShaderLibrary::Add(const std::string& name, const Ref<Shader>& shader)
 {
-    HZ_CORE_ASSERT(!Exists(name), "Shader already exists!");
-    m_Shaders[name] = shader;
+    if (!shader)
+        throw std::invalid_argument("Cannot register a null shader: " + name);
+    if (!m_Shaders.try_emplace(name, shader).second)
+        throw std::invalid_argument("Shader already exists: " + name);
 }
 
 Ref<Shader> ShaderLibrary::Load(const std::string& filepath)
@@ -64,15 +69,12 @@ Ref<Shader> ShaderLibrary::Load(const std::string& name, const std::string& file
     return shader;
 }
 
-Ref<Shader> ShaderLibrary::Get(const std::string& name)
+Ref<Shader> ShaderLibrary::Get(const std::string& name) const
 {
-    HZ_CORE_ASSERT(Exists(name), "Shader not found!");
-    return m_Shaders[name];
-}
-
-bool ShaderLibrary::Exists(const std::string& name) const
-{
-    return m_Shaders.find(name) != m_Shaders.end();
+    const auto it = m_Shaders.find(name);
+    if (it == m_Shaders.end())
+        throw std::out_of_range("Shader not found: " + name);
+    return it->second;
 }
 
 } // namespace Hazel
