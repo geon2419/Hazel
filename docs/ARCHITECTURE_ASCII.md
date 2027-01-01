@@ -11,7 +11,7 @@
                 │                           │
         ┌───────▼────────┐         ┌───────▼────────┐
         │  Hazel Engine  │         │    Sandbox     │
-        │  (SharedLib)   │◄────────│  (ConsoleApp)  │
+        │  (StaticLib)   │◄────────│  (ConsoleApp)  │
         └───────┬────────┘         └────────────────┘
                 │
                 │ Uses
@@ -79,17 +79,11 @@
 │           Platform Layer & Renderer Implementation               │
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                   │
-│  ┌────────────────┐                 ┌─────────────────┐          │
-│  │ WindowsWindow  │  implements     │     Input       │          │
-│  │  (GLFW impl)   │◄────────────────┤   (Abstract)    │          │
-│  └───────┬────────┘                 └────────▲────────┘          │
-│          │                                   │                    │
-│          │ uses                    ┌──────────┴──────────┐         │
-│          ▼                         │                     │         │
-│  ┌────────────────┐         ┌──────▼───────┐  ┌─────────▼────┐   │
-│  │ OpenGLContext  │         │WindowsInput  │  │  KeyCodes    │   │
-│  │ (Graphics Impl)│         │(Input Poll)  │  │MouseBtnCodes │   │
-│  └────────────────┘         └──────────────┘  └──────────────┘   │
+│   Hazel interface          Implementation         Directory      │
+│   Window           ◄────── GLFWWindow             Platform/GLFW  │
+│   Input            ◄────── GLFWInput              Platform/GLFW  │
+│   GraphicsContext  ◄────── OpenGLContext        Platform/OpenGL  │
+│   Shader           ◄────── OpenGLShader         Platform/OpenGL  │
 │                                                                   │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -131,6 +125,21 @@
 
 ## 렌더링 흐름
 
+`Renderer::BeginScene`은 카메라의 뷰 투영 행렬을 `SceneData`에 값으로 저장합니다. Sandbox는 `Shader`를 바인딩한 뒤 색이나 텍스처 슬롯을 설정합니다. `Renderer::Submit`은 그릴 셰이더를 다시 바인딩하고 두 행렬을 전달한 다음 그리기 명령을 보냅니다.
+
+```text
+Sandbox2D    -> Shader::Bind -> SetFloat4("u_Color", ...)
+ExampleLayer -> Shader::Bind -> SetFloat3("u_Color", ...) or SetInt("u_Texture", 0)
+
+Renderer::Submit
+  +-- BindSceneShader
+  |     +-- Shader::Bind
+  |     +-- Shader::SetMat4("u_ViewProjection", ...)
+  |     +-- Shader::SetMat4("u_Transform", ...)
+  +-- VertexArray::Bind
+  +-- RenderCommand::DrawIndexed
+```
+
 ```
     ┌──────────────┐
     │ Application  │
@@ -139,10 +148,10 @@
            │ Game Loop
            │
     ┌──────▼────────────────────────────┐
-    │  while (!window->ShouldClose())   │
+    │  while (m_Running)                │
     │  {                                │
     │    ┌──────────────────────┐      │
-    │    │ For Each Layer:      │      │
+    │    │ If not minimized:    │      │
     │    │   layer->OnUpdate()  │      │
     │    └──────────┬───────────┘      │
     │               │                   │
@@ -150,14 +159,14 @@
     │    │ ImGui Rendering:     │      │
     │    │   Begin()            │      │
     │    │   For Each Layer:    │      │
-    │    │     layer->OnImGui() │      │
+    │    │ OnImGuiRender()      │      │
     │    │   End()              │      │
     │    └──────────┬───────────┘      │
     │               │                   │
     │    ┌──────────▼───────────┐      │
     │    │ window->OnUpdate()   │      │
-    │    │   (Swap buffers,     │      │
-    │    │    Poll events)      │      │
+    │    │   (Poll events,      │      │
+    │    │    Swap buffers)     │      │
     │    └──────────────────────┘      │
     │  }                                │
     └───────────────────────────────────┘
@@ -166,31 +175,12 @@
 ## 빌드 시스템
 
 ```
-┌──────────────────┐
-│  premake5.lua    │  Build Configuration
-└────────┬─────────┘
-         │
-         │ Generates
-         ▼
-┌──────────────────┐
-│ Visual Studio    │
-│ Solution Files   │  (.sln, .vcxproj)
-└────────┬─────────┘
-         │
-         │ Builds
-         ▼
-┌──────────────────┬──────────────────┐
-│  Hazel.dll       │   Sandbox.exe    │
-│  (Engine Lib)    │   (Test App)     │
-└──────────────────┴──────────────────┘
-         │                   │
-         └─────────┬─────────┘
-                   │
-                   ▼
-         ┌──────────────────┐
-         │  bin/[Config]/   │
-         │  [ProjectName]/  │
-         └──────────────────┘
+premake5.lua
+  +-- Windows: Visual Studio 2022 -> Hazel.lib
+  +-- macOS:   Xcode             -> libHazel.a
+
+Sandbox    (ConsoleApp) --links--> Hazel (StaticLib)
+Hazel-Test (ConsoleApp) --links--> Hazel (StaticLib)
 ```
 
 ## 의존성 그래프
@@ -243,8 +233,9 @@
 ### Platform Layer & Renderer
 - **GraphicsContext**: 그래픽스 컨텍스트 추상화 인터페이스 (Init, SwapBuffers)
 - **OpenGLContext**: OpenGL용 그래픽스 컨텍스트 구현
-- **WindowsWindow**: Windows용 GLFW 윈도우 구현 (GraphicsContext 소유)
-- **WindowsInput**: Windows용 입력 폴링 구현
+- **GLFWWindow**: Windows와 macOS에서 창과 그래픽스 컨텍스트를 소유하며 GLFW 콜백을 Hazel 이벤트로 변환
+- **GLFWInput**: 같은 GLFW 창에서 키보드와 마우스 상태를 조회
+- **Shader**: Sandbox와 Renderer가 사용하는 공통 인터페이스. `Shader::Create`가 OpenGL 백엔드에서 `OpenGLShader`를 생성
 - **Input**: 플랫폼 독립적인 입력 인터페이스
 
 ### External Dependencies

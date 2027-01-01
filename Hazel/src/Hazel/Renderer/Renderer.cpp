@@ -4,12 +4,10 @@
 #include "Renderer.h"
 #include "VertexArray.h"
 
-#include "Platform/OpenGL/OpenGLShader.h"
-
 namespace Hazel
 {
 
-Renderer::SceneData* Renderer::s_SceneData = new Renderer::SceneData;
+Renderer::SceneData Renderer::s_SceneData;
 
 void Renderer::Init()
 {
@@ -23,20 +21,23 @@ void Renderer::OnWindowResize(uint32_t width, uint32_t height)
 
 void Renderer::BeginScene(const OrthographicCamera& camera)
 {
-    s_SceneData->ViewProjectionMatrix = camera.GetViewProjectionMatrix();
+    s_SceneData.ViewProjectionMatrix = camera.GetViewProjectionMatrix();
 }
 
 void Renderer::EndScene()
 {
 }
 
+void Renderer::BindSceneShader(Shader& shader, const glm::mat4& transform)
+{
+    shader.Bind();
+    shader.SetMat4("u_ViewProjection", s_SceneData.ViewProjectionMatrix);
+    shader.SetMat4("u_Transform", transform);
+}
+
 void Renderer::Submit(const Ref<Shader>& shader, const Ref<VertexArray>& vertexArray, const glm::mat4& transform)
 {
-    shader->Bind();
-    std::dynamic_pointer_cast<OpenGLShader>(shader)->UploadUniformMat4("u_ViewProjection",
-                                                                       s_SceneData->ViewProjectionMatrix);
-    std::dynamic_pointer_cast<OpenGLShader>(shader)->UploadUniformMat4("u_Transform", transform);
-
+    BindSceneShader(*shader, transform);
     vertexArray->Bind();
     RenderCommand::DrawIndexed(vertexArray);
 }

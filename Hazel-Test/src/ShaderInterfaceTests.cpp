@@ -1,0 +1,76 @@
+#include "catch_amalgamated.hpp"
+
+#include "Hazel/Renderer/Renderer.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <string>
+#include <vector>
+
+namespace Hazel
+{
+namespace
+{
+class RecordingShader final : public Shader
+{
+public:
+    void Bind() const override
+    {
+        Calls.emplace_back("Bind");
+    }
+    void Unbind() const override
+    {
+        Calls.emplace_back("Unbind");
+    }
+    void SetInt(const std::string&, int) override
+    {
+        FAIL("Unexpected SetInt");
+    }
+    void SetFloat3(const std::string&, const glm::vec3&) override
+    {
+        FAIL("Unexpected SetFloat3");
+    }
+    void SetFloat4(const std::string&, const glm::vec4&) override
+    {
+        FAIL("Unexpected SetFloat4");
+    }
+    void SetMat4(const std::string& name, const glm::mat4& value) override
+    {
+        Calls.push_back(name);
+        Matrices.push_back(value);
+    }
+    const std::string& GetName() const override
+    {
+        static const std::string name = "RecordingShader";
+        return name;
+    }
+
+    mutable std::vector<std::string> Calls;
+    std::vector<glm::mat4> Matrices;
+};
+} // namespace
+
+TEST_CASE("Renderer binds the shader before uploading scene and object matrices", "[ShaderInterface]")
+{
+    OrthographicCamera camera(-3.0f, 5.0f, -2.0f, 4.0f);
+    camera.SetPosition({1.0f, -2.0f, 0.0f});
+    camera.SetRotation(30.0f);
+    const glm::mat4 viewProjection = camera.GetViewProjectionMatrix();
+    const glm::mat4 translation = glm::translate(glm::mat4(1.0f), {2.0f, 3.0f, 0.0f});
+    const glm::mat4 transform = glm::scale(translation, {0.5f, 1.5f, 1.0f});
+
+    RecordingShader shader;
+    Renderer::BeginScene(camera);
+    // The scene keeps the camera matrix captured at BeginScene.
+    camera.SetPosition({4.0f, 1.0f, 0.0f});
+    Renderer::BindSceneShader(shader, transform);
+    Renderer::EndScene();
+
+    REQUIRE(shader.Calls.size() == 3);
+    REQUIRE(shader.Calls[0] == "Bind");
+    REQUIRE(shader.Calls[1] == "u_ViewProjection");
+    REQUIRE(shader.Calls[2] == "u_Transform");
+    REQUIRE(shader.Matrices.size() == 2);
+    REQUIRE(shader.Matrices[0] == viewProjection);
+    REQUIRE(shader.Matrices[1] == transform);
+}
+} // namespace Hazel

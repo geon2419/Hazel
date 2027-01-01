@@ -1,8 +1,6 @@
 #include "Hazel.h"
 #include "Hazel/Core/EntryPoint.h"
 
-#include "Platform/OpenGL/OpenGLShader.h"
-
 #include "imgui/imgui.h"
 
 #include <glm/ext/matrix_transform.hpp>
@@ -128,8 +126,7 @@ public:
         m_Texture = Hazel::Texture2D::Create("assets/textures/Checkerboard.png");
 
         textureShader->Bind();
-        auto textureShaderOpenGL = std::dynamic_pointer_cast<Hazel::OpenGLShader>(textureShader);
-        textureShaderOpenGL->UploadUniformInt("u_Texture", 0);
+        textureShader->SetInt("u_Texture", 0);
     }
 
     void OnUpdate(Hazel::Timestep ts) override
@@ -146,8 +143,7 @@ public:
         glm::mat4 scale = glm::scale(glm::mat4(1.0f), glm::vec3(0.1f));
 
         m_FlatColorShader->Bind();
-        auto flatColorShader = std::dynamic_pointer_cast<Hazel::OpenGLShader>(m_FlatColorShader);
-        flatColorShader->UploadUniformFloat3("u_Color", m_SquareColor);
+        m_FlatColorShader->SetFloat3("u_Color", m_SquareColor);
 
         for (int y = 0; y < 20; y++)
         {

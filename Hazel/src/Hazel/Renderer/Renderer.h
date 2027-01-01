@@ -5,7 +5,7 @@
 #include "Shader.h"
 #include "VertexArray.h"
 
-#include <glm/fwd.hpp>
+#include <glm/mat4x4.hpp>
 
 namespace Hazel
 {
@@ -19,6 +19,7 @@ public:
     static void BeginScene(const OrthographicCamera& camera);
     static void EndScene();
 
+    static void BindSceneShader(Shader& shader, const glm::mat4& transform);
     static void Submit(const Ref<Shader>& shader, const Ref<VertexArray>& vertexArray,
                        const glm::mat4& transform = glm::mat4(1.0f));
 
@@ -30,9 +31,9 @@ public:
 private:
     struct SceneData
     {
-        glm::mat4 ViewProjectionMatrix;
+        glm::mat4 ViewProjectionMatrix{1.0f};
     };
 
-    static SceneData* s_SceneData;
+    static SceneData s_SceneData;
 };
 } // namespace Hazel
