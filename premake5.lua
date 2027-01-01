@@ -158,8 +158,12 @@ local function ConsoleProject(name)
 	externalincludedirs { "Hazel/vendor/spdlog/include", "Hazel/vendor", "%{IncludeDir.glm}" }
 	links { "Hazel" }
 
+	filter "system:windows"
+		links { "gdi32" }
+
 	filter "system:macosx"
-		links { "Cocoa.framework", "IOKit.framework", "CoreVideo.framework", "OpenGL.framework" }
+		links { "Cocoa.framework", "IOKit.framework", "QuartzCore.framework", "CoreFoundation.framework",
+		        "CoreVideo.framework", "OpenGL.framework" }
 
 	filter {}
 end

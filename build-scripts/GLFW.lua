@@ -17,12 +17,12 @@ project "GLFW"
         files
         {
             src .. "cocoa_init.m", src .. "cocoa_joystick.m", src .. "cocoa_monitor.m",
-            src .. "cocoa_window.m", src .. "cocoa_time.c", src .. "nsgl_context.m",
+            src .. "cocoa_window.m", src .. "macos_time.c", src .. "nsgl_context.m",
             src .. "posix_module.c", src .. "posix_thread.c"
         }
 
     filter "system:windows"
-        defines { "_GLFW_WIN32", "_CRT_SECURE_NO_WARNINGS" }
+        defines { "_GLFW_WIN32", "_CRT_SECURE_NO_WARNINGS", "UNICODE", "_UNICODE" }
         buildoptions { "/utf-8" }
         files
         {

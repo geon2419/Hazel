@@ -31,14 +31,21 @@ check_tools() {
 }
 
 check_dependencies() {
-    local path expected file
+    local path expected file url
     for path in Hazel/vendor/{GLFW,glm,imgui,spdlog}; do
         expected="$(git rev-parse --verify "HEAD:$path")"
         [[ "$(git rev-parse --verify ":$path")" == "$expected" ]] ||
             fail "Staged submodule change: $path. Check git status."
         if [[ ! -e "$path/.git" ]]; then
             [[ "${1:-}" == "--init" ]] || fail "$path is missing. Run ./tools/setup.sh."
-            git submodule update --init --recursive -- "$path"
+            case "$path" in
+                Hazel/vendor/GLFW|Hazel/vendor/imgui)
+                    # Older clones may have a fork URL cached in their shared Git config.
+                    url="$(git config -f .gitmodules --get "submodule.$path.url")"
+                    git -c "submodule.$path.url=$url" submodule update --init --recursive -- "$path"
+                    ;;
+                *) git submodule update --init --recursive -- "$path" ;;
+            esac
         fi
         [[ -e "$path/.git" && "$(git -C "$path" rev-parse HEAD)" == "$expected" ]] ||
             fail "$path does not match $expected. Check git submodule status."
