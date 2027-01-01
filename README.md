@@ -20,6 +20,24 @@
 `.\bin\Debug-windows-x64\Hazel-Test\Hazel-Test.exe`
 `.\bin\Debug-windows-x64\Sandbox\Sandbox.exe`
 
+### macOS에서 Parallels로 Windows 빌드
+
+Mac에 Parallels CLI(`prlctl`)와 `vs2026`을 지원하는 Premake 5가 필요합니다.
+Windows VM에는 Parallels Tools, Visual Studio 2026의 C++ 데스크톱 개발 도구(대상 아키텍처용 MSVC 포함), Windows SDK가 필요합니다.
+Windows에 로그인한 사용자가 Mac의 `~/Downloads`를 `Z:\Downloads`로 볼 수 있어야 합니다.
+
+```bash
+./tools/build-parallels.sh                                    # Debug x64 전체 빌드
+./tools/build-parallels.sh --test                             # 빌드 후 Hazel-Test 실행
+./tools/build-parallels.sh --arch arm64 --config Release --test
+./tools/build-parallels.sh --vm "Windows 11" --arch x64 --keep
+```
+
+기본 VM은 `Windows 11`입니다. 중지되거나 일시 중단된 VM은 시작 또는 재개하며, 작업 후에도 실행 상태로 둡니다.
+현재 작업 트리의 소스(미커밋 변경 포함)를 복사하고 Mac에서 솔루션을 생성한 뒤 Windows에서 빌드합니다.
+매번 새로 빌드하며 `Sandbox.exe`와 `Hazel-Test.exe`의 아키텍처를 확인합니다. Sandbox는 실행하지 않습니다.
+기본적으로 임시 사본과 빌드 결과를 삭제합니다. 실행 파일이 필요하면 `--keep`을 지정하고 출력된 Windows 경로를 확인하세요.
+
 ### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
 Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 터미널에서 Git, `xcodebuild`, `xcrun`, `premake5`, `clang-format`을 실행할 수 있어야 합니다. macOS 기본 Bash 3.2와 Premake 5.0.0에서 확인했습니다.
