@@ -155,6 +155,24 @@ clang-tidy --verify-config
 clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
 ```
 
+### 로컬 검증 결과 GitHub 체크 표시
+
+GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표시(Commit Status)로 보낼 수 있습니다. `gh` CLI 인증이 필요하며, 기본 실행에서는 아무것도 전송하지 않습니다. `--report-status`를 붙인 경우에만 전송합니다.
+
+```bash
+./tools/check.sh --report-status
+./tools/build-parallels.sh --arch x64 --config Release --test --report-status
+./tools/build-parallels.sh --arch arm64 --config Release --test --report-status
+```
+
+- `local/macos-arm64`: `tools/check.sh --report-status` (Debug·Release 빌드 및 테스트)
+- `local/windows-x64`: `tools/build-parallels.sh --arch x64 --test --report-status`
+- `local/windows-arm64`: `tools/build-parallels.sh --arch arm64 --test --report-status`
+
+작업 트리와 서브모듈에 미커밋 변경이 있으면 전송을 거부합니다. `--report-status`는 원격에 푸시된 커밋 SHA에서 실행해야 하며, 커밋을 수정(amend·rebase)해 SHA가 바뀌면 다시 실행해야 합니다. Windows 스크립트는 `--test`를 함께 지정해야 상태를 전송합니다.
+
+`main` 브랜치 보호 규칙은 기존 `ci/format`, `ci/conventions`와 함께 위 세 가지 상태를 필수 검사로 요구합니다.
+
 ## Reference
 
 The Cherno [Game Engine series](https://www.youtube.com/playlist?list=PLlrATfBNZ98dC-V-N3m0Go4deliWHPFwT)
