@@ -1,5 +1,5 @@
 #include "hzpch.h"
-#include "WindowsWindow.h"
+#include "GLFWWindow.h"
 
 #include "Hazel/Events/ApplicationEvent.h"
 #include "Hazel/Events/KeyEvent.h"
@@ -21,10 +21,10 @@ static void GLFWErrorCallback(int error, const char* description)
 
 std::unique_ptr<Window> Window::Create(const WindowProps& props)
 {
-    return std::make_unique<WindowsWindow>(props);
+    return std::make_unique<GLFWWindow>(props);
 }
 
-WindowsWindow::WindowsWindow(const WindowProps& props) : m_Window(nullptr)
+GLFWWindow::GLFWWindow(const WindowProps& props) : m_Window(nullptr)
 {
     try
     {
@@ -37,12 +37,12 @@ WindowsWindow::WindowsWindow(const WindowProps& props) : m_Window(nullptr)
     }
 }
 
-WindowsWindow::~WindowsWindow()
+GLFWWindow::~GLFWWindow()
 {
     Shutdown();
 }
 
-void WindowsWindow::Init(const WindowProps& props)
+void GLFWWindow::Init(const WindowProps& props)
 {
     m_Data.Title = props.Title;
     m_Data.Width = props.Width;
@@ -156,7 +156,7 @@ void WindowsWindow::Init(const WindowProps& props)
     });
 }
 
-void WindowsWindow::Shutdown()
+void GLFWWindow::Shutdown()
 {
     m_Context.reset();
     if (m_Window)
@@ -169,13 +169,13 @@ void WindowsWindow::Shutdown()
         glfwTerminate();
 }
 
-void WindowsWindow::OnUpdate()
+void GLFWWindow::OnUpdate()
 {
     glfwPollEvents();
     m_Context->SwapBuffers();
 }
 
-void WindowsWindow::SetVSync(bool enabled)
+void GLFWWindow::SetVSync(bool enabled)
 {
     if (enabled)
         glfwSwapInterval(1);
@@ -185,7 +185,7 @@ void WindowsWindow::SetVSync(bool enabled)
     m_Data.VSync = enabled;
 }
 
-bool WindowsWindow::IsVSync() const
+bool GLFWWindow::IsVSync() const
 {
     return m_Data.VSync;
 }

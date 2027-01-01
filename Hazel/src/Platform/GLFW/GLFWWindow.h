@@ -13,11 +13,11 @@ struct GLFWwindow;
 namespace Hazel
 {
 
-class WindowsWindow : public Window
+class GLFWWindow : public Window
 {
 public:
-    WindowsWindow(const WindowProps& props);
-    ~WindowsWindow() override;
+    GLFWWindow(const WindowProps& props);
+    ~GLFWWindow() override;
 
     void OnUpdate() override;
 

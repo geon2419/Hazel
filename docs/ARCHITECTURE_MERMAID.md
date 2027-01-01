@@ -6,7 +6,8 @@
 graph TB
     subgraph "Hazel Project"
         Sandbox[Sandbox<br/>ConsoleApp]
-        Hazel[Hazel Engine<br/>SharedLib DLL]
+        Hazel[Hazel Engine<br/>StaticLib]
+        Tests[Hazel-Test<br/>ConsoleApp]
     end
     
     subgraph "Third Party Libraries"
@@ -19,10 +20,11 @@ graph TB
     
     subgraph "System"
         OpenGL[OpenGL<br/>Graphics API]
-        OS[Operating System<br/>Windows]
+        OS[Operating System<br/>Windows / macOS]
     end
     
     Sandbox -->|Links to| Hazel
+    Tests -->|Links to| Hazel
     Hazel -->|Uses| GLFW
     Hazel -->|Uses| Glad
     Hazel -->|Uses| ImGui
@@ -51,7 +53,7 @@ graph TB
     
     subgraph "Window System"
         WindowInt[Window<br/>Interface]
-        WinWindow[WindowsWindow<br/>GLFW Implementation]
+        GLFWWindow[GLFWWindow]
     end
 
     subgraph "Renderer"
@@ -69,7 +71,7 @@ graph TB
     
     subgraph "Input System"
         Input[Input<br/>Interface]
-        WinInput[WindowsInput<br/>Implementation]
+        GLFWInput[GLFWInput]
         KeyCodes[KeyCodes]
         MouseCodes[MouseButtonCodes]
     end
@@ -84,19 +86,19 @@ graph TB
     App -->|Uses| Log
     LayerStack -->|Contains| Layer
     ImGuiLayer -.->|Inherits| Layer
-    WindowInt <-.->|Implements| WinWindow
-    WindowInt -->|Uses| ContextInt
-    ContextInt <-.->|Implements| GLContext
-    Input <-.->|Implements| WinInput
-    WinInput -->|Uses| KeyCodes
-    WinInput -->|Uses| MouseCodes
+    GLFWWindow -.->|Implements| WindowInt
+    GLFWWindow -->|Owns| ContextInt
+    GLContext -.->|Implements| ContextInt
+    GLFWInput -.->|Implements| Input
+    Input -->|Uses| KeyCodes
+    Input -->|Uses| MouseCodes
     
     Event <-.->|Inherits| AppEvent
     Event <-.->|Inherits| KeyEvent
     Event <-.->|Inherits| MouseEvent
     Event <-.->|Inherits| WindowEvent
     
-    WinWindow -->|Generates| Event
+    GLFWWindow -->|Generates| Event
     App -->|Dispatches| Event
     LayerStack -->|Propagates| Event
 ```
@@ -107,7 +109,7 @@ graph TB
 sequenceDiagram
     participant OS as Operating System
     participant GLFW as GLFW Library
-    participant Win as WindowsWindow
+    participant Win as GLFWWindow
     participant App as Application
     participant Stack as LayerStack
     participant L1 as Layer 1
@@ -142,9 +144,9 @@ stateDiagram-v2
     state GameLoop {
         [*] --> UpdateLayers
         UpdateLayers --> RenderImGui
-        RenderImGui --> SwapBuffers
-        SwapBuffers --> PollEvents
-        PollEvents --> CheckClose
+        RenderImGui --> PollEvents
+        PollEvents --> SwapBuffers
+        SwapBuffers --> CheckClose
         CheckClose --> UpdateLayers: Continue
         CheckClose --> [*]: Should Close
     }
@@ -165,43 +167,46 @@ flowchart TD
     C --> D[Render ImGui for Each Layer]
     D --> E[End ImGui Frame]
     E --> F[Render ImGui Draw Data]
-    F --> G[Swap Window Buffers]
-    G --> H[Poll Input Events]
+    F --> G[Poll Input Events]
+    G --> H[Swap Window Buffers]
     H --> A
+```
+
+### 셰이더와 그리기 명령
+
+`Shader::Create`가 현재 백엔드에 맞는 `OpenGLShader`를 생성합니다. Sandbox와 Renderer는 구체 타입을 참조하지 않고 `Shader`에 값을 전달합니다. `Sandbox2D`는 `SetFloat4`로 색을 설정하고, `ExampleLayer`는 `SetFloat3`로 색을, `SetInt`로 텍스처 슬롯을 설정합니다.
+
+```mermaid
+sequenceDiagram
+    participant S as Sandbox2D
+    participant R as Renderer
+    participant U as Shader
+    participant V as VertexArray
+    participant C as RenderCommand
+    S->>R: BeginScene(camera)
+    R->>R: Store view projection in SceneData
+    S->>U: Bind()
+    S->>U: SetFloat4(u_Color, color)
+    S->>R: Submit(shader, vertexArray, transform)
+    R->>R: BindSceneShader(shader, transform)
+    R->>U: Bind()
+    R->>U: SetMat4(u_ViewProjection, viewProjection)
+    R->>U: SetMat4(u_Transform, transform)
+    R->>V: Bind()
+    R->>C: DrawIndexed(vertexArray)
+    S->>R: EndScene()
 ```
 
 ## 6. 빌드 시스템
 
 ```mermaid
 graph LR
-    subgraph "Build Configuration"
-        Premake[premake5.lua]
-    end
-    
-    subgraph "Generated Files"
-        Sln[Hazel.sln]
-        HazelProj[Hazel.vcxproj]
-        SandboxProj[Sandbox.vcxproj]
-    end
-    
-    subgraph "Compilation"
-        HazelBuild[Hazel Build]
-        SandboxBuild[Sandbox Build]
-    end
-    
-    subgraph "Output"
-        HazelDll[Hazel.dll]
-        SandboxExe[Sandbox.exe]
-    end
-    
-    Premake -->|Generates| Sln
-    Premake -->|Generates| HazelProj
-    Premake -->|Generates| SandboxProj
-    HazelProj -->|Compile| HazelBuild
-    SandboxProj -->|Compile| SandboxBuild
-    HazelBuild -->|Output| HazelDll
-    SandboxBuild -->|Output| SandboxExe
-    SandboxBuild -->|Links| HazelDll
+    Premake[premake5.lua] -->|vs2022| VS[Visual Studio solution]
+    Premake -->|xcode4| Xcode[Xcode workspace]
+    VS -->|Windows| Library[Hazel StaticLib<br/>Hazel.lib / libHazel.a]
+    Xcode -->|macOS| Library
+    Library -->|Linked into| Sandbox[Sandbox ConsoleApp]
+    Library -->|Linked into| Tests[Hazel-Test ConsoleApp]
 ```
 
 ## 7. 의존성 그래프
@@ -248,10 +253,10 @@ classDiagram
         -m_ImGuiLayer: ImGuiLayer*
         +Run() void
         +OnEvent(Event&) void
-        +PushLayer(Layer*) void
-        +PushOverlay(Layer*) void
+        +PushLayer(Scope~Layer~) void
+        +PushOverlay(Scope~Layer~) void
         +GetWindow() Window&
-        +GetInstance() Application&
+        +Get() Application&
     }
     
     class Window {
@@ -263,13 +268,13 @@ classDiagram
         +SetVSync(bool) void
         +IsVSync() bool
         +GetNativeWindow() void*
-        +Create() Window*
+        +Create(WindowProps&) unique_ptr~Window~
     }
     
-    class WindowsWindow {
+    class GLFWWindow {
         -m_Window: GLFWwindow*
         -m_Data: WindowData
-        -m_Context: GraphicsContext*
+        -m_Context: unique_ptr~GraphicsContext~
         +OnUpdate() void
         +GetWidth() unsigned int
         +GetHeight() unsigned int
@@ -302,12 +307,12 @@ classDiagram
     }
     
     class LayerStack {
-        -m_Layers: vector~Layer*~
-        -m_LayerInsertIndex: unsigned int
-        +PushLayer(Layer*) void
-        +PushOverlay(Layer*) void
-        +PopLayer(Layer*) void
-        +PopOverlay(Layer*) void
+        -m_Layers: Layers
+        -m_LayerInsertIndex: size_t
+        +PushLayer(Scope~Layer~) Layer*
+        +PushOverlay(Scope~Layer~) Layer*
+        +PopLayer(Layer*) Scope~Layer~
+        +PopOverlay(Layer*) Scope~Layer~
         +begin() iterator
         +end() iterator
     }
@@ -322,8 +327,12 @@ classDiagram
     
     Application --> Window : owns
     Application --> LayerStack : manages
-    Window <|.. WindowsWindow : implements
-    WindowsWindow --> GraphicsContext : uses
+    Window <|.. GLFWWindow : implements
+    GLFWWindow *-- GraphicsContext : owns
+    Input <|.. GLFWInput : implements
+    Shader <|.. OpenGLShader : implements
+    Renderer ..> Shader : binds and sets uniforms
+    Sandbox2D ..> Shader : sets color
     GraphicsContext <|.. OpenGLContext : implements
     Layer <|-- ImGuiLayer : extends
     LayerStack --> Layer : contains
@@ -417,7 +426,9 @@ graph TB
     HazelCore[Hazel/]
     Platform[Platform/]
     
-    Windows[Windows/]
+    GLFWDir[GLFW/]
+    OpenGLDir[OpenGL/]
+    RendererDir[Renderer/]
     Events[Events/]
     ImGuiDir[ImGui/]
     
@@ -435,7 +446,9 @@ graph TB
     
     HazelCore --> Events
     HazelCore --> ImGuiDir
-    Platform --> Windows
+    HazelCore --> RendererDir
+    Platform --> GLFWDir
+    Platform --> OpenGLDir
     
     style Root fill:#f9f,stroke:#333,stroke-width:4px
     style HazelDir fill:#bbf,stroke:#333,stroke-width:2px
@@ -460,11 +473,10 @@ graph TB
 - 이벤트는 LayerStack을 통해 역순으로 전파됩니다
 
 ### Platform Layer (플랫폼 레이어)
-- 플랫폼별 구현을 추상화합니다
-- 현재는 Windows + macOS(dev scope) GLFW 구현을 제공합니다
-- 다른 플랫폼 지원 시 쉽게 확장 가능합니다
+- Windows와 macOS에서 `Platform/GLFW`의 `GLFWWindow`와 `GLFWInput`을 함께 사용합니다.
+- `GLFWWindow`가 소유한 `OpenGLContext`는 컨텍스트를 현재 스레드에 연결한 후 GLAD로 함수를 불러옵니다.
 
 ### Build System (빌드 시스템)
 - Premake5를 사용하여 빌드 설정을 관리합니다
 - Debug, Release, Dist 세 가지 빌드 구성을 지원합니다
-- Hazel은 DLL로, Sandbox는 EXE로 빌드됩니다
+- Hazel은 정적 라이브러리로 빌드하고 Sandbox와 Hazel-Test에 링크합니다.

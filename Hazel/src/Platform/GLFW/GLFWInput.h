@@ -4,7 +4,7 @@
 
 namespace Hazel
 {
-class WindowsInput : public Input
+class GLFWInput : public Input
 {
 protected:
     virtual bool IsKeyPressedImpl(int keycode) override;
