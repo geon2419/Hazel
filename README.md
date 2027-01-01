@@ -19,7 +19,7 @@ ImGui 타깃에서 데모와 GLFW, OpenGL3 백엔드를 각각 한 번만 빌드
 
 ### C++ 표준과 컴파일러 경고
 
-Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
+Hazel, Sandbox, Hazel-Test는 C++23을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 MSVC를 사용합니다. 외부 라이브러리는 각 타깃의 설정을 유지합니다(ImGui는 C++17, Catch2와 stb_image는 C++20).
 
 - Apple Clang, GCC: `-Wall -Wextra -Wpedantic -Werror`. 부호와 정밀도 변환, 변수 가림, enum 분기 누락, 비가상 소멸자, C 스타일 캐스팅 등도 검사합니다. 전체 목록은 `premake5.lua`의 `FirstPartyProject`에 있습니다.
 - MSVC: `/W4 /WX /permissive- /Zc:__cplusplus`. Premake의 `fatalwarnings { "All" }`로 자체 타깃에만 경고를 오류로 처리합니다.
@@ -75,7 +75,9 @@ Sandbox 실행에는 OpenGL 4.1 Core 이상과 X11 디스플레이가 필요합�
 
 ### Windows 빌드와 테스트 (x64)
 
-Visual Studio의 C++ 데스크톱 개발 워크로드와 MSBuild를 설치합니다. Visual Studio 2022 개발자 PowerShell에서 다음 명령을 실행합니다.
+Visual Studio의 C++ 데스크톱 개발 워크로드와 MSBuild를 설치합니다. 정식 `/std:c++23` 옵션을 사용하려면 [Visual Studio 2026 18.12 이상](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes)과 해당 옵션을 지원하는 MSVC 도구 집합을 사용하세요. Visual Studio 2022에서는 [`/std:c++23preview`를 지원하는 버전](https://learn.microsoft.com/ko-kr/cpp/build/reference/std-specify-language-standard-version?view=msvc-170)이 필요합니다.
+
+기본 생성 대상은 Visual Studio 2022입니다. 개발자 PowerShell에서 다음 명령을 실행합니다.
 
 ```powershell
 .\GenerateProjects.bat

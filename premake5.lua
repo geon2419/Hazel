@@ -101,7 +101,7 @@ local function FirstPartyProject(name, projectKind)
 		location(name)
 		kind(projectKind)
 		language "C++"
-		cppdialect "C++20"
+		cppdialect "C++23"
 		staticruntime "on"
 		targetdir ("bin/" .. outputdir .. "/%{prj.name}")
 		objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
