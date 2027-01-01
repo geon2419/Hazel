@@ -48,6 +48,10 @@ Hazel, Sandbox, Hazel-Test는 C++23을 사용합니다. macOS에서는 Xcode의 
 
 ### Ubuntu 24.04 LTS 빌드와 테스트 (x64 / arm64)
 
+Ubuntu 24.04의 기본 컴파일러인 GCC 13을 권장합니다. 새 C++23 표준 라이브러리 기능을 도입할 때도 GCC 13에서 사용할 수 있는지 확인하세요. GCC 9와 10은 `-std=c++23` 옵션을 인식하지 못합니다.
+
+C++23 전환 시 GCC 11.5, 12.4, 13.3, 14.2로 Debug와 Release 빌드 및 단위 테스트를 검증했습니다. ARM64에서는 직접 빌드하고 실행했으며, x64는 ARM64에서 교차 컴파일한 뒤 QEMU로 테스트했습니다.
+
 저장소의 GLFW를 X11 백엔드로 빌드합니다. 시스템 GLFW는 설치하지 않아도 됩니다. Ubuntu x64에서는 Premake 배포본을 내려받고, arm64에서는 SHA-256을 확인한 동일 버전의 소스를 로컬에서 빌드한 뒤 캐시 검사용 해시를 기록합니다. `uuid-dev`는 arm64에서 Premake를 빌드할 때 필요합니다.
 
 ```bash
@@ -208,13 +212,12 @@ GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표�
 
 ```bash
 ./tools/check.sh --report-status
-./tools/build-parallels.sh --arch x64 --config Release --test --report-status
-./tools/build-parallels.sh --arch arm64 --config Release --test --report-status
+./tools/build-parallels.sh --arch x64 --config Debug --test --report-status
+./tools/build-parallels.sh --arch arm64 --config Debug --test --report-status
 ```
 
 - `local/macos-arm64`: `tools/check.sh --report-status` (포맷, clang-tidy, Debug·Release 빌드와 테스트, ASan·UBSan)
-- `local/windows-x64`: `tools/build-parallels.sh --arch x64 --test --report-status`
-- `local/windows-arm64`: `tools/build-parallels.sh --arch arm64 --test --report-status`
+- `local/windows-x64`, `local/windows-arm64`: 해당 아키텍처의 빌드와 테스트(기본값 Debug). Debug와 Release가 같은 상태 이름을 사용하므로 아키텍처별로 마지막에 전송한 결과만 표시됩니다.
 
 작업 트리와 서브모듈에 미커밋 변경이 있으면 전송을 거부합니다. `--report-status`는 원격에 푸시된 커밋 SHA에서 실행해야 하며, 커밋을 수정(amend·rebase)해 SHA가 바뀌면 다시 실행해야 합니다. Windows 스크립트는 `--test`를 함께 지정해야 상태를 전송합니다.
 
