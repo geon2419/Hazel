@@ -17,45 +17,38 @@ public:
     {
         m_VertexArray = Hazel::VertexArray::Create();
 
-        float vertices[3 * 7] = {
+        const float vertices[3 * 7] = {
             -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.8f, 1.0f, // Pinkish
             0.5f,  -0.5f, 0.0f, 0.2f, 0.3f, 0.8f, 1.0f, // Bluish
             0.0f,  0.5f,  0.0f, 0.8f, 0.8f, 0.2f, 1.0f  // Yellowish
         };
 
-        Hazel::Ref<Hazel::VertexBuffer> vertexBuffer;
-        vertexBuffer.reset(Hazel::VertexBuffer::Create(vertices, sizeof(vertices)));
+        auto vertexBuffer = Hazel::VertexBuffer::Create(vertices);
 
         vertexBuffer->SetLayout(
             {{Hazel::ShaderDataType::Float3, "a_Position"}, {Hazel::ShaderDataType::Float4, "a_Color"}});
         m_VertexArray->AddVertexBuffer(vertexBuffer);
 
-        unsigned int indices[3] = {0, 1, 2};
-        const uint32_t indexCount = sizeof(indices) / sizeof(uint32_t);
-
-        Hazel::Ref<Hazel::IndexBuffer> indexBuffer;
-        indexBuffer.reset(Hazel::IndexBuffer::Create(indices, indexCount));
+        const uint32_t indices[3] = {0, 1, 2};
+        auto indexBuffer = Hazel::IndexBuffer::Create(indices);
         m_VertexArray->SetIndexBuffer(indexBuffer);
 
         m_SquareVA = Hazel::VertexArray::Create();
 
-        float squareVertices[5 * 4] = {
+        const float squareVertices[5 * 4] = {
             -0.5f, -0.5f, 0.0f, 0.0f, 0.0f, // Bottom-left
             0.5f,  -0.5f, 0.0f, 1.0f, 0.0f, // Bottom-right
             0.5f,  0.5f,  0.0f, 1.0f, 1.0f, // Top-right
             -0.5f, 0.5f,  0.0f, 0.0f, 1.0f  // Top-left
         };
 
-        Hazel::Ref<Hazel::VertexBuffer> squareVB;
-        squareVB.reset(Hazel::VertexBuffer::Create(squareVertices, sizeof(squareVertices)));
+        auto squareVB = Hazel::VertexBuffer::Create(squareVertices);
         squareVB->SetLayout(
             {{Hazel::ShaderDataType::Float3, "a_Position"}, {Hazel::ShaderDataType::Float2, "a_TexCoord"}});
         m_SquareVA->AddVertexBuffer(squareVB);
 
-        unsigned int squareIndices[6] = {0, 1, 2, 2, 3, 0};
-        const uint32_t squareIndexCount = sizeof(squareIndices) / sizeof(uint32_t);
-        Hazel::Ref<Hazel::IndexBuffer> squareIB;
-        squareIB.reset(Hazel::IndexBuffer::Create(squareIndices, squareIndexCount));
+        const uint32_t squareIndices[6] = {0, 1, 2, 2, 3, 0};
+        auto squareIB = Hazel::IndexBuffer::Create(squareIndices);
         m_SquareVA->SetIndexBuffer(squareIB);
 
         std::string vertexSource = R"(
@@ -205,8 +198,8 @@ class Sandbox : public Hazel::Application
 public:
     Sandbox()
     {
-        // PushLayer(new ExampleLayer());
-        PushLayer(new Sandbox2D());
+        // PushLayer(std::make_unique<ExampleLayer>());
+        PushLayer(std::make_unique<Sandbox2D>());
     }
 
     ~Sandbox()

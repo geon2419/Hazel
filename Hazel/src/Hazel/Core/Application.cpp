@@ -16,31 +16,44 @@ Application* Application::s_Instance = nullptr;
 
 Application::Application()
 {
-    HZ_CORE_ASSERT(!s_Instance, "Application already exists!");
+    if (s_Instance)
+        throw std::logic_error("Application already exists");
     m_Window = Window::Create();
-    s_Instance = this;
     m_Window->SetEventCallback(BIND_EVENT_FN(OnEvent));
 
     Renderer::Init();
 
-    m_ImGuiLayer = new ImGuiLayer();
-    PushOverlay(m_ImGuiLayer);
+    auto imgui = std::make_unique<ImGuiLayer>();
+    auto* observer = imgui.get();
+    s_Instance = this; // ImGui needs the window during attachment.
+    try
+    {
+        PushOverlay(std::move(imgui));
+        m_ImGuiLayer = observer;
+    }
+    catch (...)
+    {
+        s_Instance = nullptr;
+        throw;
+    }
 }
 
 Application::~Application()
 {
+    // Layers still need Application::Get() and the window's current GL context.
+    m_ImGuiLayer = nullptr;
+    m_LayerStack.Clear();
+    s_Instance = nullptr;
 }
 
-void Application::PushLayer(Layer* layer)
+void Application::PushLayer(Scope<Layer> layer)
 {
-    m_LayerStack.PushLayer(layer);
-    layer->OnAttach();
+    m_LayerStack.PushLayer(std::move(layer));
 }
 
-void Application::PushOverlay(Layer* layer)
+void Application::PushOverlay(Scope<Layer> layer)
 {
-    m_LayerStack.PushOverlay(layer);
-    layer->OnAttach();
+    m_LayerStack.PushOverlay(std::move(layer));
 }
 
 void Application::OnEvent(Event& e)
@@ -67,13 +80,13 @@ void Application::Run()
 
         if (!m_Minimized)
         {
-            for (Layer* layer : m_LayerStack)
+            for (const auto& layer : m_LayerStack)
                 layer->OnUpdate(timestep);
         }
 
         // TODO: you need to use another thread
         m_ImGuiLayer->Begin();
-        for (Layer* layer : m_LayerStack)
+        for (const auto& layer : m_LayerStack)
             layer->OnImGuiRender();
         m_ImGuiLayer->End();
 

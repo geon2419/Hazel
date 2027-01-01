@@ -3,9 +3,28 @@
 #include "hzpch.h"
 
 #include "Hazel/Renderer/Buffer.h"
+#include "Platform/OpenGL/OpenGLBuffer.h"
+
+#include <type_traits>
 
 namespace Hazel
 {
+static_assert(!std::is_copy_constructible_v<OpenGLVertexBuffer>);
+static_assert(!std::is_copy_assignable_v<OpenGLVertexBuffer>);
+static_assert(!std::is_copy_constructible_v<OpenGLIndexBuffer>);
+static_assert(!std::is_copy_assignable_v<OpenGLIndexBuffer>);
+
+TEST_CASE("Buffer factories accept const arrays and distinguish index count from bytes", "[Buffer]")
+{
+    const float vertices[] = {0.0f, 0.5f, 1.0f};
+    const uint32_t indices[] = {0, 1, 2, 2, 3, 0};
+    static_assert(std::is_same_v<decltype(VertexBuffer::Create(vertices)), Ref<VertexBuffer>>);
+    static_assert(std::is_same_v<decltype(IndexBuffer::Create(indices)), Ref<IndexBuffer>>);
+    const std::span<const uint32_t> indexView(indices);
+    REQUIRE(indexView.size() == 6);
+    REQUIRE(indexView.size_bytes() == 24);
+    REQUIRE(std::span<const float>(vertices).size_bytes() == 12);
+}
 
 TEST_CASE("ShaderDataTypeSize maps each type to the expected byte size", "[Buffer]")
 {

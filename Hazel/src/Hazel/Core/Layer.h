@@ -1,6 +1,5 @@
 #pragma once
 
-// #include "Hazel/Core.h"
 #include "Hazel/Core/Timestep.h"
 #include "Hazel/Events/Event.h"
 
@@ -14,9 +13,11 @@ public:
     Layer(const std::string& name = "Layer");
     virtual ~Layer();
 
+    // Each attachment has one matching detach, including rollback if OnAttach throws.
     virtual void OnAttach()
     {
     }
+    // Release partially initialized resources here. Cleanup must not throw.
     virtual void OnDetach()
     {
     }

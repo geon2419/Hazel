@@ -10,6 +10,8 @@
 
 #include "Hazel/ImGui/ImGuiLayer.h"
 
+#include <stdexcept>
+
 namespace Hazel
 {
 
@@ -23,11 +25,13 @@ public:
 
     void OnEvent(Event& e);
 
-    void PushLayer(Layer* layer);
-    void PushOverlay(Layer* layer);
+    void PushLayer(Scope<Layer> layer);
+    void PushOverlay(Scope<Layer> layer);
 
     inline static Application& Get()
     {
+        if (!s_Instance)
+            throw std::logic_error("No active application");
         return *s_Instance;
     }
     inline Window& GetWindow()
@@ -40,8 +44,8 @@ private:
     bool OnWindowResize(WindowResizeEvent& e);
 
 private:
-    std::unique_ptr<Window> m_Window;
-    ImGuiLayer* m_ImGuiLayer;
+    Scope<Window> m_Window;
+    ImGuiLayer* m_ImGuiLayer = nullptr; // Owned by m_LayerStack.
     bool m_Running = true;
     LayerStack m_LayerStack;
     float m_LastFrameTime = 0.0f;

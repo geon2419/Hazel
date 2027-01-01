@@ -8,7 +8,9 @@ namespace Hazel
 class OpenGLVertexBuffer : public VertexBuffer
 {
 public:
-    OpenGLVertexBuffer(float* vertices, uint32_t size);
+    explicit OpenGLVertexBuffer(std::span<const float> vertices);
+    OpenGLVertexBuffer(const OpenGLVertexBuffer&) = delete;
+    OpenGLVertexBuffer& operator=(const OpenGLVertexBuffer&) = delete;
     virtual ~OpenGLVertexBuffer() override;
 
     virtual void Bind() const override;
@@ -24,14 +26,16 @@ public:
     }
 
 private:
-    uint32_t m_RendererID;
+    uint32_t m_RendererID = 0;
     BufferLayout m_Layout;
 };
 
 class OpenGLIndexBuffer : public IndexBuffer
 {
 public:
-    OpenGLIndexBuffer(uint32_t* indices, uint32_t count);
+    explicit OpenGLIndexBuffer(std::span<const uint32_t> indices);
+    OpenGLIndexBuffer(const OpenGLIndexBuffer&) = delete;
+    OpenGLIndexBuffer& operator=(const OpenGLIndexBuffer&) = delete;
     virtual ~OpenGLIndexBuffer() override;
 
     virtual void Bind() const override;
@@ -43,7 +47,7 @@ public:
     }
 
 private:
-    uint32_t m_RendererID;
-    uint32_t m_Count;
+    uint32_t m_RendererID = 0;
+    uint32_t m_Count = 0;
 };
 } // namespace Hazel

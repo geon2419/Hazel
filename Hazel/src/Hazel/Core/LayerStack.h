@@ -7,29 +7,37 @@
 
 namespace Hazel
 {
-
 class LayerStack
 {
 public:
-    LayerStack();
+    LayerStack() = default;
     ~LayerStack();
+    LayerStack(const LayerStack&) = delete;
+    LayerStack& operator=(const LayerStack&) = delete;
 
-    void PushLayer(Layer* layer);
-    void PushOverlay(Layer* overlay);
-    void PopLayer(Layer* layer);
-    void PopOverlay(Layer* overlay);
+    // Returned pointers are observers. Only Pop transfers ownership back to the caller.
+    Layer* PushLayer(Scope<Layer> layer);
+    Layer* PushOverlay(Scope<Layer> overlay);
+    [[nodiscard]] Scope<Layer> PopLayer(Layer* layer);
+    [[nodiscard]] Scope<Layer> PopOverlay(Layer* overlay);
+    void Clear();
 
-    std::vector<Layer*>::iterator begin()
+    auto begin() const
     {
         return m_Layers.begin();
     }
-    std::vector<Layer*>::iterator end()
+    auto end() const
     {
         return m_Layers.end();
     }
 
 private:
-    std::vector<Layer*> m_Layers;
-    unsigned int m_LayerInsertIndex = 0;
+    using Layers = std::vector<Scope<Layer>>;
+    Layer* Push(Scope<Layer> layer, bool overlay);
+    Scope<Layer> Pop(Layer* layer, Layers::iterator first, Layers::iterator last);
+    Scope<Layer> Remove(Layers::iterator position);
+
+    Layers m_Layers;
+    std::size_t m_LayerInsertIndex = 0;
 };
 } // namespace Hazel
