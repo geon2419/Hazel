@@ -7,7 +7,11 @@
 namespace Hazel
 {
 
-Input* Input::s_Instance = new GLFWInput();
+Input& Input::Instance()
+{
+    static GLFWInput input;
+    return input;
+}
 
 bool GLFWInput::IsKeyPressedImpl(int keycode)
 {

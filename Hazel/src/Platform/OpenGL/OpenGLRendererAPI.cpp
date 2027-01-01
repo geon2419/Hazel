@@ -3,6 +3,8 @@
 
 #include <glad/gl.h>
 #include <glm/vec4.hpp>
+#include <stdexcept>
+#include <utility>
 
 namespace Hazel
 {
@@ -14,7 +16,10 @@ void OpenGLRendererAPI::Init()
 
 void OpenGLRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
-    glViewport(x, y, width, height);
+    if (!std::in_range<GLint>(x) || !std::in_range<GLint>(y) || !std::in_range<GLsizei>(width) ||
+        !std::in_range<GLsizei>(height))
+        throw std::out_of_range("Viewport exceeds OpenGL limits");
+    glViewport(static_cast<GLint>(x), static_cast<GLint>(y), static_cast<GLsizei>(width), static_cast<GLsizei>(height));
 }
 
 void OpenGLRendererAPI::SetClearColor(const glm::vec4& color)
@@ -30,6 +35,8 @@ void OpenGLRendererAPI::Clear()
 void OpenGLRendererAPI::DrawIndexed(const Ref<VertexArray>& vertexArray)
 {
     vertexArray->Bind();
-    glDrawElements(GL_TRIANGLES, vertexArray->GetIndexBuffer()->GetCount(), GL_UNSIGNED_INT, nullptr);
+    // OpenGLIndexBuffer validates the count against GLsizei at construction.
+    const auto count = static_cast<GLsizei>(vertexArray->GetIndexBuffer()->GetCount());
+    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, nullptr);
 }
 } // namespace Hazel

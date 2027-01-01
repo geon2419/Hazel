@@ -1,32 +1,38 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 #include "Hazel/Core/Core.h"
+
+#include <utility>
 
 namespace Hazel
 {
 
-class Input
+class Input : private Pinned
 {
 public:
-    inline static bool IsKeyPressed(int keycode)
+    virtual ~Input() = default;
+
+    [[nodiscard]] inline static bool IsKeyPressed(int keycode)
     {
-        return s_Instance->IsKeyPressedImpl(keycode);
+        return Instance().IsKeyPressedImpl(keycode);
     }
-    inline static bool IsMouseButtonPressed(int button)
+    [[nodiscard]] inline static bool IsMouseButtonPressed(int button)
     {
-        return s_Instance->IsMouseButtonPressedImpl(button);
+        return Instance().IsMouseButtonPressedImpl(button);
     }
-    inline static float GetMouseX()
+    [[nodiscard]] inline static float GetMouseX()
     {
-        return s_Instance->GetMouseXImpl();
+        return Instance().GetMouseXImpl();
     }
-    inline static float GetMouseY()
+    [[nodiscard]] inline static float GetMouseY()
     {
-        return s_Instance->GetMouseYImpl();
+        return Instance().GetMouseYImpl();
     }
-    inline static std::pair<float, float> GetMousePosition()
+    [[nodiscard]] inline static std::pair<float, float> GetMousePosition()
     {
-        return s_Instance->GetMousePositionImpl();
+        return Instance().GetMousePositionImpl();
     }
 
 protected:
@@ -37,6 +43,6 @@ protected:
     virtual std::pair<float, float> GetMousePositionImpl() = 0;
 
 private:
-    static Input* s_Instance;
+    static Input& Instance();
 };
 } // namespace Hazel

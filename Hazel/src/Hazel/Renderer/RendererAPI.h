@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 #include "VertexArray.h"
 
 #include <glm/fwd.hpp>
@@ -7,7 +9,7 @@
 namespace Hazel
 {
 
-class RendererAPI
+class RendererAPI : private Pinned
 {
 public:
     enum class API
@@ -26,7 +28,7 @@ public:
 
     virtual void DrawIndexed(const Ref<VertexArray>& vertexArray) = 0;
 
-    inline static API GetAPI()
+    [[nodiscard]] inline static API GetAPI()
     {
         return s_API;
     }

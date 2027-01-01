@@ -21,10 +21,18 @@ ImGui 타깃에서 데모와 GLFW, OpenGL3 백엔드를 각각 한 번만 빌드
 
 Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
 
-- Apple Clang, GCC: `-Wall -Wextra -Wpedantic`
-- MSVC: `/W4 /permissive- /Zc:__cplusplus`
+- Apple Clang, GCC: `-Wall -Wextra -Wpedantic -Werror`. 부호와 정밀도 변환, 변수 가림, enum 분기 누락, 비가상 소멸자, C 스타일 캐스팅 등도 검사합니다. 전체 목록은 `premake5.lua`의 `FirstPartyProject`에 있습니다.
+- MSVC: `/W4 /WX /permissive- /Zc:__cplusplus`. Premake의 `fatalwarnings { "All" }`로 자체 타깃에만 경고를 오류로 처리합니다.
 
-세 타깃의 외부 헤더는 시스템 헤더 경로로 구분합니다. GLFW, Glad, ImGui는 자체 빌드 설정을 유지하며, 프로젝트 전체에 `-Werror`나 `/WX`를 적용하지 않습니다.
+자체 코드의 경고는 Debug, Release, Dist 모두에서 빌드를 중단합니다. 외부 헤더는 시스템 헤더로 취급하고 GLFW, Glad, ImGui, stb_image, Catch2는 별도 정적 라이브러리로 빌드합니다. 빌드 설정을 변경했다면 프로젝트를 다시 생성하세요.
+
+클라이언트의 `Hazel::CreateApplication()`은 `Scope<Application>`을 반환합니다. 기존 클라이언트에서는 `return new Sandbox();` 대신 `return std::make_unique<Sandbox>();`를 사용하세요. 엔트리 포인트가 객체를 소유하며 예외가 발생해도 해제합니다. 텍스처 로드에 실패하면 빈 객체를 반환하지 않고 예외를 던집니다.
+
+### 객체 수명과 반환값
+
+- 창, 레이어, GPU 자원처럼 객체 자체를 복사하거나 이동하면 안 되는 타입에는 `private Pinned`를 사용합니다. 파생 클래스에서 금지 선언을 반복하지 않습니다. 소유권은 `Scope<T>`를 이동하거나 `Ref<T>`를 공유해서 전달합니다.
+- `BufferLayout`과 구체적인 이벤트는 값으로 복사할 수 있습니다. 직접 정리할 자원이 없다면 복사·이동 연산이나 소멸자를 따로 정의하지 않습니다. 소멸자에서는 예외가 발생할 수 있는 작업을 피합니다.
+- 조회 함수와 팩토리에는 `[[nodiscard]]`를 붙입니다. `PushLayer()`나 `ShaderLibrary::Load()`처럼 호출 자체가 목적이고 반환값은 선택적으로 사용하는 함수는 구분합니다.
 
 ### Premake 5.0.0 준비
 
@@ -63,7 +71,7 @@ Sandbox 실행에는 OpenGL 4.1 Core 이상과 X11 디스플레이가 필요합�
 ./build/local-linux/bin/Debug-linux-AARCH64/Sandbox/Sandbox
 ```
 
-포맷 검사까지 포함하려면 아래의 clang-format 버전을 준비한 뒤 `./tools/check.sh`를 실행합니다. Debug와 Release 모두에서 두 타깃을 빌드하고 테스트하며 Sandbox 창은 열지 않습니다.
+전체 검증에는 Python 3과 아래의 clang-format, clang-tidy가 필요합니다. `./tools/check.sh`는 포맷과 정적 분석을 검사하고 Debug, Release, ASan·UBSan 빌드에서 테스트합니다. Sandbox 창은 열지 않습니다.
 
 ### Windows 빌드와 테스트 (x64)
 
@@ -99,7 +107,7 @@ Windows에 로그인한 사용자가 Mac의 `~/Downloads`를 `Z:\Downloads`로 �
 
 ### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
-Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, `clang-format` 23.1.8을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
+Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, Python 3, `clang-format`과 `clang-tidy` 23.1.8을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
 
 처음 한 번 `./tools/setup.sh`를 실행합니다. 도구 버전을 출력하고 누락된 서브모듈만 내려받은 뒤 커밋과 필수 파일을 확인합니다. 도구를 설치하거나 Git 훅 설정을 바꾸지 않습니다.
 
@@ -109,13 +117,16 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 ./tools/check.sh
 ```
 
-환경과 포맷을 확인하고 Xcode 프로젝트를 생성합니다. Debug와 Release 각각에서 Hazel-Test와 Sandbox를 빌드하고 Catch2 테스트를 실행합니다. 테스트가 하나도 없거나 어느 단계든 실패하면 오류로 종료합니다. Sandbox 창은 열지 않습니다.
+환경, 포맷, clang-tidy를 확인한 뒤 Xcode 프로젝트를 생성합니다. Debug와 Release 각각에서 Hazel-Test와 Sandbox를 빌드하고 Catch2 테스트를 실행한 뒤, 별도 Debug 빌드에서 ASan과 UBSan을 켜고 다시 테스트합니다. 테스트가 하나도 없거나 어느 단계든 실패하면 오류로 종료합니다. Sandbox 창은 열지 않습니다.
 
 #### 필요한 단계만 실행하기
 
 ```bash
 ./tools/format.sh            # 검사만 수행 (--check와 동일)
 ./tools/format.sh --fix      # 소스 포맷 수정
+./tools/tidy.sh              # 기본 정적 분석
+./tools/tidy.sh --extended   # 추가 진단 포함
+./tools/sanitize.sh          # ASan + UBSan 빌드 및 테스트
 ./tools/generate.sh          # Xcode 프로젝트만 생성
 ./tools/generate.sh compilecommands  # build/local-macos/compile_commands.json 생성
 ./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
@@ -141,7 +152,7 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 
 ### Catch2 테스트 확인
 
-Hazel-Test는 [Catch2 v3.16.1](Hazel/vendor/Catch2/README.md)을 사용합니다. `catch_amalgamated.cpp`가 테스트 실행 진입점도 제공하므로 Hazel-Test에서만 한 번 빌드합니다. 새 테스트는 `Hazel-Test/src`에 추가하고 `"catch_amalgamated.hpp"`를 포함한 뒤 프로젝트를 다시 생성합니다.
+Hazel-Test는 [Catch2 v3.16.1](Hazel/vendor/Catch2/README.md)을 사용합니다. 테스트 진입점을 제공하는 `catch_amalgamated.cpp`는 Catch2 타깃에서 한 번만 빌드하고 Hazel-Test에만 링크합니다. 새 테스트는 `Hazel-Test/src`에 추가하고 `"catch_amalgamated.hpp"`를 포함한 뒤 프로젝트를 다시 생성합니다.
 
 macOS에서 빌드한 실행 파일의 버전, 테스트 이름과 태그를 확인하고 특정 태그만 실행하려면 저장소 루트에서 다음 명령을 사용합니다.
 
@@ -170,16 +181,24 @@ Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 
 
 `.githooks/pre-commit`은 작업 파일이 아니라 Git 인덱스에서 커밋할 내용을 읽습니다. 일부만 스테이징한 경우 수정 뒤 `git diff --cached`로 커밋할 부분을 다시 확인합니다. 훅 설정은 자동으로 바꾸지 않습니다. Windows에서 포맷과 MSBuild 경고를 함께 확인하려면 솔루션을 생성한 뒤 `pwsh -File tools/lint.ps1 -Mode all`을 실행합니다.
 
-### 정적 분석 (macOS arm64)
+Windows 경고 검사는 기본적으로 전체 솔루션의 x64 Debug와 Release를 빌드합니다. `.sln`과 `.slnx`가 둘 다 있으면 파일을 명시하세요. 예를 들어 ARM64로 생성한 VS 2026 솔루션에서 포맷과 경고를 검사하려면 `pwsh -File tools/lint.ps1 -Mode all -Solution Hazel.slnx -Platform ARM64 -Configuration Both`를 사용합니다. 이 명령은 테스트를 실행하지 않습니다. 테스트는 Hazel-Test 실행 파일 또는 Parallels 스크립트의 `--test`로 실행합니다.
 
-Python 3과 clang-tidy를 준비하고 저장소 루트에서 `./tools/tidy.sh`를 실행합니다. `./tools/check.sh`와 별도이며, Hazel, Hazel-Test, Sandbox의 `src` 아래 C++ 소스만 분석합니다. 코드 개선 경고는 권고 사항입니다. 설정 오류, SDK 확인 실패, 컴파일 명령 누락, 소스 파싱 오류는 실패로 처리합니다.
+### 정적 분석과 런타임 검사 (macOS / Ubuntu)
 
-스크립트는 `./tools/generate.sh compilecommands`로 Premake의 원본 데이터베이스를 생성합니다. 분석용 사본에서는 `-arch arm64`를 두 인자로 나누고 `xcrun`으로 찾은 macOS SDK를 지정합니다. 전체 분석 후 파일 하나만 다시 확인하려면 다음처럼 분석용 경로를 명시합니다.
+`tools/llvm-version.txt`와 같은 버전의 clang-tidy를 PATH에 준비합니다. Python 가상환경에서는 `python -m pip install clang-format==23.1.8 clang-tidy==23.1.8`로 두 도구를 함께 설치할 수 있습니다.
+
+`./tools/tidy.sh`는 Premake의 Debug 컴파일 명령을 검증하고 Hazel, Hazel-Test, Sandbox의 `src`만 분석합니다. 기본 25개 규칙 중 18개는 오류로 처리합니다. 예를 들어 `new`로 만든 객체를 소유권 표시가 없는 일반 포인터에 할당하거나, Release에서 사라지는 `HZ_ASSERT`나 `HZ_CORE_ASSERT` 안에서 값을 변경하면 검증에 실패합니다. 이동 후 오용, 예외 전파, 불완전한 복사·이동 정책, `[[nodiscard]]` 및 `= default` 누락에 대한 진단도 필수 검사에 포함됩니다. 컴파일러가 이미 금지한 복사·이동 연산은 명시적으로 다시 선언할 필요가 없습니다.
+
+전체 필수 규칙은 `.clang-tidy`의 `WarningsAsErrors`에 있습니다. 파싱 오류나 누락된 컴파일 명령도 검증을 중단합니다. 기본 병렬 작업 수는 2이며 `HAZEL_TIDY_JOBS`로 조절합니다.
+
+`./tools/tidy.sh --extended`는 Clang Static Analyzer의 나머지 core·cplusplus 검사와 좁히기 변환 검사를 추가합니다. 추가 규칙은 권고이며 기본 필수 검사는 계속 적용됩니다. 전체 검사 이후에는 분석용 데이터베이스로 파일 하나만 다시 확인할 수 있습니다. Ubuntu에서는 아래 경로의 `local-macos`를 `local-linux`로 바꾸세요.
 
 ```bash
 clang-tidy --verify-config
 clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
 ```
+
+`./tools/sanitize.sh`는 Premake의 `--sanitize` 옵션으로 자체 코드에 AddressSanitizer와 UndefinedBehaviorSanitizer를 적용합니다. 결과는 일반 빌드와 분리된 `build/local-macos-sanitized` 또는 `build/local-linux-sanitized`에 저장합니다. Sandbox는 빌드만 하므로 실제 창과 GPU가 필요한 경로는 별도로 확인하세요.
 
 ### 로컬 검증 결과 GitHub 체크 표시
 
@@ -191,7 +210,7 @@ GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표�
 ./tools/build-parallels.sh --arch arm64 --config Release --test --report-status
 ```
 
-- `local/macos-arm64`: `tools/check.sh --report-status` (Debug·Release 빌드 및 테스트)
+- `local/macos-arm64`: `tools/check.sh --report-status` (포맷, clang-tidy, Debug·Release 빌드와 테스트, ASan·UBSan)
 - `local/windows-x64`: `tools/build-parallels.sh --arch x64 --test --report-status`
 - `local/windows-arm64`: `tools/build-parallels.sh --arch arm64 --test --report-status`
 

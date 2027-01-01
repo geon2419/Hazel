@@ -6,7 +6,16 @@ param(
     [ValidateSet("advisory", "blocking")]
     [string]$Enforcement = "blocking",
 
-    [switch]$Fix
+    [switch]$Fix,
+
+    [ValidateSet("x64", "ARM64")]
+    [string]$Platform = "x64",
+
+    [ValidateSet("Debug", "Release", "Both")]
+    [string]$Configuration = "Both",
+
+    [ValidateSet("Hazel.sln", "Hazel.slnx")]
+    [string]$Solution
 )
 
 $ErrorActionPreference = "Stop"
@@ -53,8 +62,8 @@ function Invoke-FormatLint {
     Invoke-LintScript -Script 'lint.sh' -Options @($option)
 }
 
-function Invoke-WarningsLint {
-    Write-Section "Warning lint"
+function Invoke-WarningsLint([string]$Config) {
+    Write-Section "Warning lint: $Config | $Platform"
 
     $msbuildCommand = Get-Command msbuild -ErrorAction SilentlyContinue
     if (-not $msbuildCommand) {
@@ -62,7 +71,16 @@ function Invoke-WarningsLint {
         return
     }
 
-    $solutionPath = Join-Path $script:RepoRoot "Hazel.sln"
+    $name = $Solution
+    if (!$name) {
+        $available = @('Hazel.sln', 'Hazel.slnx' | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+        if ($available.Count -ne 1) {
+            Report-LintIssue "Generate one solution or specify -Solution Hazel.sln or Hazel.slnx."
+            return
+        }
+        $name = $available[0]
+    }
+    $solutionPath = Join-Path $script:RepoRoot $name
     if (-not (Test-Path -Path $solutionPath)) {
         Report-LintIssue "Solution file not found: $solutionPath"
         return
@@ -74,9 +92,9 @@ function Invoke-WarningsLint {
     $buildArgs = @(
         $solutionPath,
         "/m",
-        "/t:Hazel-Test",
-        "/p:Configuration=Debug",
-        "/p:Platform=x64",
+        "/t:Build",
+        "/p:Configuration=$Config",
+        "/p:Platform=$Platform",
         "/nologo",
         "/verbosity:minimal"
     )
@@ -103,6 +121,7 @@ function Invoke-WarningsLint {
     }
 
     if ($buildExitCode -ne 0) {
+        $buildOutput | Select-Object -Last 20 | ForEach-Object { Write-Host $_ }
         Report-LintIssue "msbuild exited with code $buildExitCode. Inspect log: $logPath"
     }
 }
@@ -128,12 +147,10 @@ try {
         "format" {
             Invoke-FormatLint -ApplyFixes:$Fix
         }
-        "warnings" {
-            Invoke-WarningsLint
-        }
-        "all" {
-            Invoke-FormatLint -ApplyFixes:$Fix
-            Invoke-WarningsLint
+        { $_ -in 'warnings', 'all' } {
+            if ($Mode -eq 'all') { Invoke-FormatLint -ApplyFixes:$Fix }
+            $configs = if ($Configuration -eq 'Both') { 'Debug', 'Release' } else { $Configuration }
+            foreach ($config in $configs) { Invoke-WarningsLint $config }
         }
     }
 }

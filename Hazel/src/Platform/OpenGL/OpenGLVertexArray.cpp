@@ -3,6 +3,8 @@
 #include "OpenGLVertexArray.h"
 
 #include <glad/gl.h>
+#include <stdexcept>
+#include <utility>
 
 namespace Hazel
 {
@@ -25,23 +27,15 @@ static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type)
         HZ_CORE_ASSERT(false, "ShaderDataType::None has no OpenGL base type!");
         return 0;
     case Hazel::ShaderDataType::Float:
-        return GL_FLOAT;
     case Hazel::ShaderDataType::Float2:
-        return GL_FLOAT;
     case Hazel::ShaderDataType::Float3:
-        return GL_FLOAT;
     case Hazel::ShaderDataType::Float4:
-        return GL_FLOAT;
     case Hazel::ShaderDataType::Mat3:
-        return GL_FLOAT;
     case Hazel::ShaderDataType::Mat4:
         return GL_FLOAT;
     case Hazel::ShaderDataType::Int:
-        return GL_INT;
     case Hazel::ShaderDataType::Int2:
-        return GL_INT;
     case Hazel::ShaderDataType::Int3:
-        return GL_INT;
     case Hazel::ShaderDataType::Int4:
         return GL_INT;
     case Hazel::ShaderDataType::Bool:
@@ -80,12 +74,15 @@ void OpenGLVertexArray::AddVertexBuffer(const Ref<VertexBuffer>& vertexBuffer)
 
     uint32_t index = 0;
     const auto& layout = vertexBuffer->GetLayout();
+    if (!std::in_range<GLsizei>(layout.GetStride()))
+        throw std::length_error("Vertex stride exceeds GLsizei");
+    const auto stride = static_cast<GLsizei>(layout.GetStride());
     for (const auto& element : layout)
     {
         glEnableVertexAttribArray(index);
-        glVertexAttribPointer(index, element.GetComponentCount(), ShaderDataTypeToOpenGLBaseType(element.Type),
-                              element.Normalized ? GL_TRUE : GL_FALSE, layout.GetStride(),
-                              reinterpret_cast<const void*>(static_cast<uintptr_t>(element.Offset)));
+        glVertexAttribPointer(index, static_cast<GLint>(element.GetComponentCount()),
+                              ShaderDataTypeToOpenGLBaseType(element.Type), element.Normalized ? GL_TRUE : GL_FALSE,
+                              stride, reinterpret_cast<const void*>(static_cast<uintptr_t>(element.Offset)));
         index++;
     }
 

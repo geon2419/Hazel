@@ -12,16 +12,16 @@ public:
     {
     }
 
-    inline unsigned int GetWidth() const
+    [[nodiscard]] inline unsigned int GetWidth() const
     {
         return m_Width;
     }
-    inline unsigned int GetHeight() const
+    [[nodiscard]] inline unsigned int GetHeight() const
     {
         return m_Height;
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "WindowResizeEvent: " << m_Width << ", " << m_Height;
@@ -37,9 +37,7 @@ private:
 class WindowCloseEvent : public Event
 {
 public:
-    WindowCloseEvent()
-    {
-    }
+    WindowCloseEvent() = default;
 
     EVENT_CLASS_TYPE(WindowClose)
     EVENT_CLASS_CATEGORY(EventCategoryApplication)
@@ -48,9 +46,7 @@ public:
 class AppTickEvent : public Event
 {
 public:
-    AppTickEvent()
-    {
-    }
+    AppTickEvent() = default;
 
     EVENT_CLASS_TYPE(AppTick)
     EVENT_CLASS_CATEGORY(EventCategoryApplication)
@@ -59,9 +55,7 @@ public:
 class AppUpdateEvent : public Event
 {
 public:
-    AppUpdateEvent()
-    {
-    }
+    AppUpdateEvent() = default;
 
     EVENT_CLASS_TYPE(AppUpdate)
     EVENT_CLASS_CATEGORY(EventCategoryApplication)
@@ -70,9 +64,7 @@ public:
 class AppRenderEvent : public Event
 {
 public:
-    AppRenderEvent()
-    {
-    }
+    AppRenderEvent() = default;
 
     EVENT_CLASS_TYPE(AppRender)
     EVENT_CLASS_CATEGORY(EventCategoryApplication)

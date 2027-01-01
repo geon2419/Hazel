@@ -1,4 +1,4 @@
-"""Create a macOS clang-tidy database without changing Premake's output."""
+"""Create a first-party clang-tidy database without changing Premake's output."""
 
 import json
 import os
@@ -20,9 +20,12 @@ def normalize(arguments, sdk):
 
 
 def main():
-    source, destination, sdk = map(Path, sys.argv[1:])
-    if not sdk.is_dir() or not sdk.is_absolute():
+    source, destination = map(Path, sys.argv[1:3])
+    sdk = Path(sys.argv[3]) if sys.argv[3] else None
+    if sdk and (not sdk.is_dir() or not sdk.is_absolute()):
         raise SystemExit(f"Invalid macOS SDK: {sdk}")
+    required = {"-std=c++20", "-DHZ_DEBUG", "-DGLFW_INCLUDE_NONE", "-DHZ_ENABLE_ASSERTS", "-Werror"}
+    required.update({"-DHZ_PLATFORM_MACOS", "-DGL_SILENCE_DEPRECATION"} if sdk else {"-DHZ_PLATFORM_LINUX"})
     root = Path(__file__).resolve().parents[1]
     expected = set()
     for project in ("Hazel", "Hazel-Test", "Sandbox"):
@@ -35,11 +38,10 @@ def main():
         path = (Path(entry["directory"]) / entry["file"]).resolve()
         if path not in expected:
             continue
-        args = normalize(entry["arguments"], sdk)
+        args = normalize(entry["arguments"], sdk) if sdk else entry["arguments"]
         if path in selected:
             raise SystemExit(f"Ambiguous compile commands for {path}")
-        if not {"-std=c++20", "-DHZ_PLATFORM_MACOS", "-DHZ_DEBUG", "-DGLFW_INCLUDE_NONE",
-                "-DGL_SILENCE_DEPRECATION", "-DHZ_ENABLE_ASSERTS"}.issubset(args):
+        if not required.issubset(args):
             raise SystemExit(f"Missing Debug C++20 target flags for {path}")
         entry["arguments"] = args
         selected[path] = entry

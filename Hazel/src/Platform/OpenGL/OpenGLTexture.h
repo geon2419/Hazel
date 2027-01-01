@@ -9,13 +9,13 @@ class OpenGLTexture2D : public Texture2D
 {
 public:
     OpenGLTexture2D(const std::string& path);
-    virtual ~OpenGLTexture2D() override;
+    ~OpenGLTexture2D() override;
 
-    virtual uint32_t GetWidth() const override
+    [[nodiscard]] virtual uint32_t GetWidth() const override
     {
         return m_Width;
     }
-    virtual uint32_t GetHeight() const override
+    [[nodiscard]] virtual uint32_t GetHeight() const override
     {
         return m_Height;
     }
@@ -26,7 +26,7 @@ private:
     std::string m_Path;
     uint32_t m_Width = 0;
     uint32_t m_Height = 0;
-    uint32_t m_RendererID;
+    uint32_t m_RendererID = 0;
 };
 
 } // namespace Hazel

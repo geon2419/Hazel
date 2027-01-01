@@ -14,6 +14,8 @@ public:
     ~LayerStack();
     LayerStack(const LayerStack&) = delete;
     LayerStack& operator=(const LayerStack&) = delete;
+    LayerStack(LayerStack&&) = delete;
+    LayerStack& operator=(LayerStack&&) = delete;
 
     // Returned pointers are observers. Only Pop transfers ownership back to the caller.
     Layer* PushLayer(Scope<Layer> layer);
@@ -22,11 +24,11 @@ public:
     [[nodiscard]] Scope<Layer> PopOverlay(Layer* overlay);
     void Clear();
 
-    auto begin() const
+    [[nodiscard]] auto begin() const
     {
         return m_Layers.begin();
     }
-    auto end() const
+    [[nodiscard]] auto end() const
     {
         return m_Layers.end();
     }
@@ -38,6 +40,6 @@ private:
     Scope<Layer> Remove(Layers::iterator position);
 
     Layers m_Layers;
-    std::size_t m_LayerInsertIndex = 0;
+    Layers::difference_type m_LayerInsertIndex = 0;
 };
 } // namespace Hazel
