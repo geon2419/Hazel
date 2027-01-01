@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(HZ_PLATFORM_WINDOWS) || defined(HZ_PLATFORM_MACOS)
+#if defined(HZ_PLATFORM_WINDOWS) || defined(HZ_PLATFORM_MACOS) || defined(HZ_PLATFORM_LINUX)
 
 extern Hazel::Application* Hazel::CreateApplication();
 

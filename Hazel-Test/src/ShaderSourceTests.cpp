@@ -45,6 +45,13 @@ TEST_CASE("Shader source rejects unsupported or malformed directives", "[ShaderS
     REQUIRE_THROWS_AS(ShaderSource::Parse("code\n" + valid), std::runtime_error);
 }
 
+TEST_CASE("Shader source resolves Sandbox assets from the local build directory", "[ShaderSource][FileSystem]")
+{
+    const auto source = ShaderSource::ReadFile("assets/shaders/Texture.glsl");
+    REQUIRE_FALSE(source.Vertex.empty());
+    REQUIRE_FALSE(source.Fragment.empty());
+}
+
 TEST_CASE("Shader source reports unreadable files before compilation", "[ShaderSource]")
 {
     REQUIRE_THROWS_AS(ShaderSource::ReadFile("missing-directory/nonexistent-shader.glsl"), std::runtime_error);

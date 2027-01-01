@@ -57,10 +57,12 @@ void GLFWWindow::Init(const WindowProps& props)
         glfwSetErrorCallback(GLFWErrorCallback);
     }
 
-#ifdef HZ_PLATFORM_MACOS
+#if defined(HZ_PLATFORM_MACOS) || defined(HZ_PLATFORM_LINUX)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#endif
+#ifdef HZ_PLATFORM_MACOS
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
 
