@@ -1,2 +1,7 @@
 *.sh text eol=lf
 .githooks/pre-commit text eol=lf
+
+# Preserve GLAD 2.0.8 output byte-for-byte, including the generated space on gl.c:2397.
+Hazel/vendor/Glad/include/glad/gl.h text eol=lf
+Hazel/vendor/Glad/include/KHR/khrplatform.h text eol=lf
+Hazel/vendor/Glad/src/gl.c text eol=lf whitespace=-blank-at-eol

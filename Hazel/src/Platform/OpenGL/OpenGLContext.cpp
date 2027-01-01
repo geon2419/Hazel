@@ -2,7 +2,7 @@
 #include "OpenGLContext.h"
 
 #include <GLFW/glfw3.h>
-#include <glad/glad.h>
+#include <glad/gl.h>
 #include <stdexcept>
 
 namespace Hazel
@@ -18,7 +18,7 @@ void OpenGLContext::Init()
     glfwMakeContextCurrent(m_WindowHandle);
     if (glfwGetCurrentContext() != m_WindowHandle)
         throw std::runtime_error("Could not make the OpenGL context current");
-    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
+    if (gladLoadGL(glfwGetProcAddress) == 0)
         throw std::runtime_error("Failed to initialize GLAD");
 
     HZ_CORE_INFO("OpenGL Info:");
