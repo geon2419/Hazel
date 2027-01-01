@@ -7,6 +7,7 @@
 #include "Shader.h"
 #include "VertexArray.h"
 
+#include <array>
 #include <glm/mat4x4.hpp>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
@@ -29,7 +30,7 @@ void Renderer2D::Init()
 
     data->QuadVertexArray = VertexArray::Create();
 
-    const float squareVertices[3 * 4] = {
+    constexpr std::array squareVertices = {
         -0.5f, -0.5f, 0.0f, // Bottom-left
         0.5f,  -0.5f, 0.0f, // Bottom-right
         0.5f,  0.5f,  0.0f, // Top-right
@@ -40,7 +41,7 @@ void Renderer2D::Init()
     squareVB->SetLayout({{ShaderDataType::Float3, "a_Position"}});
     data->QuadVertexArray->AddVertexBuffer(squareVB);
 
-    const uint32_t squareIndices[6] = {0, 1, 2, 2, 3, 0};
+    constexpr std::array<uint32_t, 6> squareIndices = {0, 1, 2, 2, 3, 0};
     auto squareIB = IndexBuffer::Create(squareIndices);
     data->QuadVertexArray->SetIndexBuffer(squareIB);
 

@@ -57,6 +57,9 @@ for config in Debug Release; do
     fi
 done
 ./tools/sanitize.sh
+if [[ "$platform" == macos-arm64 ]]; then
+    ./tools/coverage.sh
+fi
 echo "Hazel: format, clang-tidy, Debug, Release and sanitizer checks passed."
 
 if (( report_status )); then

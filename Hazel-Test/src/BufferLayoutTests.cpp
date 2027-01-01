@@ -5,6 +5,7 @@
 #include "Hazel/Renderer/Buffer.h"
 #include "Platform/OpenGL/OpenGLBuffer.h"
 
+#include <array>
 #include <type_traits>
 
 namespace Hazel
@@ -16,8 +17,8 @@ static_assert(!std::is_copy_assignable_v<OpenGLIndexBuffer>);
 
 TEST_CASE("Buffer factories accept const arrays and distinguish index count from bytes", "[Buffer]")
 {
-    const float vertices[] = {0.0f, 0.5f, 1.0f};
-    const uint32_t indices[] = {0, 1, 2, 2, 3, 0};
+    constexpr std::array vertices = {0.0f, 0.5f, 1.0f};
+    constexpr std::array<uint32_t, 6> indices = {0, 1, 2, 2, 3, 0};
     static_assert(std::is_same_v<decltype(VertexBuffer::Create(vertices)), Ref<VertexBuffer>>);
     static_assert(std::is_same_v<decltype(IndexBuffer::Create(indices)), Ref<IndexBuffer>>);
     const std::span<const uint32_t> indexView(indices);

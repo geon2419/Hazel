@@ -1,6 +1,7 @@
 #include "hzpch.h"
 #include "FileSystem.h"
 
+#include <algorithm>
 #include <system_error>
 
 #if defined(HZ_PLATFORM_MACOS)
@@ -70,7 +71,7 @@ static void AddCandidate(std::vector<fs::path>& candidates, const fs::path& cand
         return;
 
     const fs::path normalized = candidate.lexically_normal();
-    if (std::find(candidates.begin(), candidates.end(), normalized) == candidates.end())
+    if (std::ranges::find(candidates, normalized) == candidates.end())
         candidates.push_back(normalized);
 }
 

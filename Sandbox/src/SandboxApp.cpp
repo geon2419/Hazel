@@ -3,6 +3,7 @@
 
 #include "imgui/imgui.h"
 
+#include <array>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
@@ -15,7 +16,7 @@ public:
     {
         m_VertexArray = Hazel::VertexArray::Create();
 
-        const float vertices[3 * 7] = {
+        constexpr std::array vertices = {
             -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.8f, 1.0f, // Pinkish
             0.5f,  -0.5f, 0.0f, 0.2f, 0.3f, 0.8f, 1.0f, // Bluish
             0.0f,  0.5f,  0.0f, 0.8f, 0.8f, 0.2f, 1.0f  // Yellowish
@@ -27,13 +28,13 @@ public:
             {{Hazel::ShaderDataType::Float3, "a_Position"}, {Hazel::ShaderDataType::Float4, "a_Color"}});
         m_VertexArray->AddVertexBuffer(vertexBuffer);
 
-        const uint32_t indices[3] = {0, 1, 2};
+        constexpr std::array<uint32_t, 3> indices = {0, 1, 2};
         auto indexBuffer = Hazel::IndexBuffer::Create(indices);
         m_VertexArray->SetIndexBuffer(indexBuffer);
 
         m_SquareVA = Hazel::VertexArray::Create();
 
-        const float squareVertices[5 * 4] = {
+        constexpr std::array squareVertices = {
             -0.5f, -0.5f, 0.0f, 0.0f, 0.0f, // Bottom-left
             0.5f,  -0.5f, 0.0f, 1.0f, 0.0f, // Bottom-right
             0.5f,  0.5f,  0.0f, 1.0f, 1.0f, // Top-right
@@ -45,7 +46,7 @@ public:
             {{Hazel::ShaderDataType::Float3, "a_Position"}, {Hazel::ShaderDataType::Float2, "a_TexCoord"}});
         m_SquareVA->AddVertexBuffer(squareVB);
 
-        const uint32_t squareIndices[6] = {0, 1, 2, 2, 3, 0};
+        constexpr std::array<uint32_t, 6> squareIndices = {0, 1, 2, 2, 3, 0};
         auto squareIB = Hazel::IndexBuffer::Create(squareIndices);
         m_SquareVA->SetIndexBuffer(squareIB);
 

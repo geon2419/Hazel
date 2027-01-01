@@ -133,6 +133,7 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 ./tools/tidy.sh              # 기본 정적 분석
 ./tools/tidy.sh --extended   # 추가 진단 포함
 ./tools/sanitize.sh          # ASan + UBSan 빌드 및 테스트
+./tools/coverage.sh          # macOS: 엔진 코드의 테스트 커버리지와 HTML 보고서
 ./tools/generate.sh          # Xcode 프로젝트만 생성
 ./tools/generate.sh compilecommands  # build/local-macos/compile_commands.json 생성
 ./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
@@ -193,7 +194,9 @@ Windows 경고 검사는 기본적으로 전체 솔루션의 x64 Debug와 Releas
 
 `tools/llvm-version.txt`와 같은 버전의 clang-tidy를 PATH에 준비합니다. Python 가상환경에서는 `python -m pip install clang-format==23.1.8 clang-tidy==23.1.8`로 두 도구를 함께 설치할 수 있습니다.
 
-`./tools/tidy.sh`는 Premake의 Debug 컴파일 명령을 검증하고 Hazel, Hazel-Test, Sandbox의 `src`만 분석합니다. 기본 25개 규칙 중 18개는 오류로 처리합니다. 예를 들어 `new`로 만든 객체를 소유권 표시가 없는 일반 포인터에 할당하거나, Release에서 사라지는 `HZ_ASSERT`나 `HZ_CORE_ASSERT` 안에서 값을 변경하면 검증에 실패합니다. 이동 후 오용, 예외 전파, 불완전한 복사·이동 정책, `[[nodiscard]]` 및 `= default` 누락에 대한 진단도 필수 검사에 포함됩니다. 컴파일러가 이미 금지한 복사·이동 연산은 명시적으로 다시 선언할 필요가 없습니다.
+`./tools/tidy.sh`는 Premake의 Debug 컴파일 명령을 검증하고 Hazel, Hazel-Test, Sandbox의 `src`만 분석합니다. 기본 31개 규칙 중 19개는 오류로 처리합니다. 예를 들어 `new`로 만든 객체를 소유권 표시가 없는 일반 포인터에 할당하거나, Release에서 사라지는 `HZ_ASSERT`나 `HZ_CORE_ASSERT` 안에서 값을 변경하면 검증에 실패합니다. 이동 후 오용, 예외 전파, 불완전한 복사·이동 정책, `[[nodiscard]]` 및 `= default` 누락에 대한 진단도 필수 검사에 포함됩니다. 컴파일러가 이미 금지한 복사·이동 연산은 명시적으로 다시 선언할 필요가 없습니다.
+
+`if` 조건식 안의 대입은 오류로 처리합니다. C 배열, Ranges와 `contains`로 바꿀 수 있는 검색, 곱셈 후 정수 폭 변환, 일부 함수의 반환값 무시는 경고로 표시합니다.
 
 전체 필수 규칙은 `.clang-tidy`의 `WarningsAsErrors`에 있습니다. 파싱 오류나 누락된 컴파일 명령도 검증을 중단합니다. 기본 병렬 작업 수는 2이며 `HAZEL_TIDY_JOBS`로 조절합니다.
 
@@ -204,7 +207,13 @@ clang-tidy --verify-config
 clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
 ```
 
-`./tools/sanitize.sh`는 Premake의 `--sanitize` 옵션으로 자체 코드에 AddressSanitizer와 UndefinedBehaviorSanitizer를 적용합니다. 결과는 일반 빌드와 분리된 `build/local-macos-sanitized` 또는 `build/local-linux-sanitized`에 저장합니다. Sandbox는 빌드만 하므로 실제 창과 GPU가 필요한 경로는 별도로 확인하세요.
+Debug에서는 자체 코드의 표준 라이브러리 검사를 명시적으로 켭니다(macOS: libc++ Debug, Ubuntu: `_GLIBCXX_ASSERTIONS`). `./tools/sanitize.sh`는 Premake의 `--sanitize` 옵션으로 ASan과 UBSan을 적용하며 오류가 발생하면 실행을 중단합니다. macOS에서는 암시적 정수 변환으로 값이나 부호가 바뀌는 경우도 검사합니다. 결과는 일반 빌드와 분리된 `build/local-macos-sanitized` 또는 `build/local-linux-sanitized`에 저장합니다. Sandbox는 빌드만 하므로 실제 창과 GPU가 필요한 경로는 별도로 확인하세요.
+
+### 테스트 커버리지 (macOS arm64)
+
+`./tools/check.sh`는 macOS에서 마지막에 `./tools/coverage.sh`를 실행합니다. 이 스크립트만 따로 실행해도 별도의 Debug 빌드에서 Hazel-Test를 실행하고 Xcode의 LLVM 도구로 `Hazel/src`의 줄·함수·분기 커버리지를 집계합니다. 테스트 코드, Sandbox, 외부 라이브러리는 집계하지 않습니다. 커버리지 비율에 따른 통과 기준은 없습니다.
+
+실행할 때마다 `build/local-macos-coverage/report.XXXXXX/` 아래에 새 결과를 만듭니다. `summary.txt`에서 파일별 수치를 확인하거나 마지막에 출력한 `html/index.html`을 열어 실행되지 않은 줄을 확인하세요.
 
 ### 로컬 검증 결과 GitHub 체크 표시
 

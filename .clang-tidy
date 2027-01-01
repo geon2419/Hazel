@@ -8,6 +8,12 @@ Checks: >
   modernize-use-nodiscard,
   modernize-use-override,
   modernize-avoid-bind,
+  modernize-avoid-c-arrays,
+  modernize-use-ranges,
+  readability-container-contains,
+  bugprone-implicit-widening-of-multiplication-result,
+  bugprone-unused-return-value,
+  bugprone-assignment-in-if-condition,
   bugprone-use-after-move,
   bugprone-branch-clone,
   bugprone-assert-side-effect,
@@ -26,6 +32,7 @@ Checks: >
   performance-for-range-copy,
   performance-unnecessary-value-param
 WarningsAsErrors: >
+  bugprone-assignment-in-if-condition,
   clang-analyzer-cplusplus.Move,
   cppcoreguidelines-special-member-functions,
   modernize-use-equals-default,

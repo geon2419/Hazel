@@ -13,6 +13,11 @@ newoption {
 	description = "Enable AddressSanitizer and UndefinedBehaviorSanitizer (macOS/Linux)"
 }
 
+newoption {
+	trigger = "coverage",
+	description = "Collect LLVM source coverage for Hazel-Test (macOS)"
+}
+
 workspace "Hazel"
 	configurations
 	{
@@ -116,10 +121,32 @@ local function FirstPartyProject(name, projectKind)
 			"-Wextra-semi", "-Wnull-dereference"
 		}
 
+	-- Xcode supplies the macro itself; only the standalone analysis database needs it explicitly.
+	filter { "system:macosx", "configurations:Debug", "action:xcode4" }
+		xcodebuildsettings { ["CLANG_CXX_STANDARD_LIBRARY_HARDENING"] = "debug" }
+
+	filter { "system:macosx", "configurations:Debug", "action:compilecommands" }
+		defines { "_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG" }
+
+	filter { "system:linux", "configurations:Debug" }
+		defines { "_GLIBCXX_ASSERTIONS" }
+
 	filter { "system:macosx or linux", "options:sanitize" }
-		buildoptions { "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-sanitize-recover=undefined" }
+		buildoptions { "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-sanitize-recover=all" }
 		if projectKind == "ConsoleApp" then
 			linkoptions { "-fsanitize=address,undefined" }
+		end
+
+	filter { "system:macosx", "options:sanitize" }
+		buildoptions { "-fsanitize=implicit-integer-conversion" }
+		if projectKind == "ConsoleApp" then
+			linkoptions { "-fsanitize=implicit-integer-conversion" }
+		end
+
+	filter { "system:macosx", "options:coverage" }
+		buildoptions { "-fprofile-instr-generate", "-fcoverage-mapping" }
+		if projectKind == "ConsoleApp" then
+			linkoptions { "-fprofile-instr-generate" }
 		end
 
 	filter "system:windows"
@@ -219,5 +246,9 @@ ConsoleProject("Sandbox")
 ConsoleProject("Hazel-Test")
 	links { "Catch2" }
 	externalincludedirs { "%{IncludeDir.Catch2}" }
+
+	-- Count unreferenced engine code as uncovered instead of omitting it from the report.
+	filter { "system:macosx", "options:coverage" }
+		linkoptions { "-Wl,-force_load,bin/" .. outputdir .. "/Hazel/libHazel.a" }
 
 filter {}
