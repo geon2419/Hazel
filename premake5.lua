@@ -1,3 +1,13 @@
+newoption {
+	trigger = "windows-arch",
+	value = "ARCH",
+	description = "Windows target architecture (default: x64)",
+	allowed = {
+		{ "x64", "Windows x64" },
+		{ "arm64", "Windows ARM64" }
+	}
+}
+
 workspace "Hazel"
 	configurations
 	{
@@ -33,7 +43,7 @@ if _ACTION and _ACTION:find("^vs") then
 end
 
 filter "system:windows"
-	architecture "x64"
+	architecture (_OPTIONS["windows-arch"] == "arm64" and "ARM64" or "x64")
 
 filter "system:macosx"
 	architecture "ARM64"
