@@ -21,11 +21,11 @@ public:
 
     void OnUpdate() override;
 
-    inline unsigned int GetWidth() const override
+    [[nodiscard]] inline unsigned int GetWidth() const override
     {
         return m_Data.Width;
     }
-    inline unsigned int GetHeight() const override
+    [[nodiscard]] inline unsigned int GetHeight() const override
     {
         return m_Data.Height;
     }
@@ -36,9 +36,9 @@ public:
         m_Data.EventCallback = callback;
     }
     void SetVSync(bool enabled) override;
-    bool IsVSync() const override;
+    [[nodiscard]] bool IsVSync() const override;
 
-    inline virtual void* GetNativeWindow() const override
+    [[nodiscard]] inline virtual void* GetNativeWindow() const override
     {
         return m_Window;
     }
@@ -54,8 +54,8 @@ private:
     struct WindowData
     {
         std::string Title;
-        unsigned int Width, Height;
-        bool VSync;
+        unsigned int Width = 0, Height = 0;
+        bool VSync = false;
 
         EventCallbackFn EventCallback;
     };

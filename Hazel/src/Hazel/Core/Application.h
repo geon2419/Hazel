@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 #include "Window.h"
 
 #include "Hazel/Events/ApplicationEvent.h"
@@ -15,7 +17,7 @@
 namespace Hazel
 {
 
-class Application
+class Application : private Pinned
 {
 public:
     Application();
@@ -28,13 +30,13 @@ public:
     void PushLayer(Scope<Layer> layer);
     void PushOverlay(Scope<Layer> layer);
 
-    inline static Application& Get()
+    [[nodiscard]] inline static Application& Get()
     {
         if (!s_Instance)
             throw std::logic_error("No active application");
         return *s_Instance;
     }
-    inline Window& GetWindow()
+    [[nodiscard]] inline Window& GetWindow()
     {
         return *m_Window;
     }
@@ -56,5 +58,5 @@ private:
 };
 
 // To be defined in CLIENT
-Application* CreateApplication();
+[[nodiscard]] Scope<Application> CreateApplication();
 } // namespace Hazel

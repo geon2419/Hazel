@@ -10,8 +10,6 @@
 namespace Hazel
 {
 
-#define BIND_EVENT_FN(x) std::bind(&Application::x, this, std::placeholders::_1)
-
 Application* Application::s_Instance = nullptr;
 
 Application::Application()
@@ -19,7 +17,7 @@ Application::Application()
     if (s_Instance)
         throw std::logic_error("Application already exists");
     m_Window = Window::Create();
-    m_Window->SetEventCallback(BIND_EVENT_FN(OnEvent));
+    m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
 
     Renderer::Init();
 
@@ -59,8 +57,8 @@ void Application::PushOverlay(Scope<Layer> layer)
 void Application::OnEvent(Event& e)
 {
     EventDispatcher dispatcher(e);
-    dispatcher.Dispatch<WindowCloseEvent>(BIND_EVENT_FN(OnWindowClose));
-    dispatcher.Dispatch<WindowResizeEvent>(BIND_EVENT_FN(OnWindowResize));
+    dispatcher.Dispatch<WindowCloseEvent>([this](WindowCloseEvent& event) { return OnWindowClose(event); });
+    dispatcher.Dispatch<WindowResizeEvent>([this](WindowResizeEvent& event) { return OnWindowResize(event); });
 
     for (auto it = m_LayerStack.end(); it != m_LayerStack.begin();)
     {

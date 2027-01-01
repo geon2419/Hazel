@@ -26,7 +26,7 @@ report_on_exit() {
         status_reported=1
         if (( rc != 0 )); then
             ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
-                --state failure --description "Debug & Release check failed (exit $rc)" || true
+                --state failure --description "Quality checks failed (exit $rc)" || true
         fi
     fi
     return "$rc"
@@ -37,13 +37,14 @@ if (( report_status )); then
     ./tools/report-status.sh --verify-only --sha "$status_sha" --context "$status_context"
     trap report_on_exit EXIT
     ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
-        --state pending --description "Running $platform Debug & Release checks..."
+        --state pending --description "Running $platform builds, tests, clang-tidy and sanitizers..."
     status_pending_sent=1
 fi
 
 check_tools
 check_dependencies
 ./tools/format.sh --check
+./tools/tidy.sh
 generate
 summary=""
 for config in Debug Release; do
@@ -55,12 +56,13 @@ for config in Debug Release; do
         summary="$line"
     fi
 done
-echo "Hazel: Debug and Release checks passed."
+./tools/sanitize.sh
+echo "Hazel: format, clang-tidy, Debug, Release and sanitizer checks passed."
 
 if (( report_status )); then
-    desc="Debug & Release passed"
+    desc="Debug, Release, clang-tidy and sanitizers passed"
     if [[ -n "$summary" ]]; then
-        desc="Debug & Release: $summary"
+        desc="Debug, Release, tidy, ASan/UBSan: $summary"
     fi
     status_reported=1
     ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \

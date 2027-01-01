@@ -17,16 +17,16 @@ public:
     void OnUpdate(Timestep ts);
     void OnEvent(Event& e);
 
-    OrthographicCamera& GetCamera()
+    [[nodiscard]] OrthographicCamera& GetCamera()
     {
         return m_Camera;
     }
-    const OrthographicCamera& GetCamera() const
+    [[nodiscard]] const OrthographicCamera& GetCamera() const
     {
         return m_Camera;
     }
 
-    float GetZoomLevel() const
+    [[nodiscard]] float GetZoomLevel() const
     {
         return m_ZoomLevel;
     }

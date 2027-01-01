@@ -1,11 +1,52 @@
 Checks: >
   -*,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-special-member-functions,
   cppcoreguidelines-virtual-class-destructor,
+  clang-analyzer-cplusplus.Move,
+  modernize-use-equals-default,
+  modernize-use-nodiscard,
   modernize-use-override,
   modernize-avoid-bind,
   bugprone-use-after-move,
   bugprone-branch-clone,
+  bugprone-assert-side-effect,
+  bugprone-dangling-handle,
+  bugprone-exception-escape,
+  bugprone-infinite-loop,
+  bugprone-move-forwarding-reference,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-semicolon,
+  bugprone-unchecked-optional-access,
+  bugprone-unused-raii,
+  cppcoreguidelines-pro-type-member-init,
+  performance-move-const-arg,
+  performance-inefficient-vector-operation,
+  performance-unnecessary-copy-initialization,
   performance-for-range-copy,
   performance-unnecessary-value-param
-WarningsAsErrors: ''
-HeaderFilterRegex: '(^|/)(Hazel|Hazel-Test|Sandbox)/src/'
+WarningsAsErrors: >
+  clang-analyzer-cplusplus.Move,
+  cppcoreguidelines-special-member-functions,
+  modernize-use-equals-default,
+  modernize-use-nodiscard,
+  bugprone-exception-escape,
+  bugprone-assert-side-effect,
+  bugprone-use-after-move,
+  bugprone-dangling-handle,
+  bugprone-infinite-loop,
+  bugprone-move-forwarding-reference,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-semicolon,
+  bugprone-unchecked-optional-access,
+  bugprone-unused-raii,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-virtual-class-destructor,
+  cppcoreguidelines-pro-type-member-init,
+  performance-move-const-arg
+HeaderFilterRegex: '(^|[/\\])(Hazel|Hazel-Test|Sandbox)[/\\]src[/\\]'
+CheckOptions:
+  # Deleted operations inherited from Pinned are already enforced by the compiler.
+  cppcoreguidelines-special-member-functions.AllowImplicitlyDeletedCopyOrMove: true
+  modernize-use-override.AllowVirtualAndOverride: true
+  bugprone-assert-side-effect.AssertMacros: 'assert,HZ_ASSERT,HZ_CORE_ASSERT'

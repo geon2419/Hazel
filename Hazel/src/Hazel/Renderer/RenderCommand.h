@@ -38,6 +38,6 @@ public:
     }
 
 private:
-    static RendererAPI* s_RendererAPI;
+    static const Scope<RendererAPI> s_RendererAPI;
 };
 } // namespace Hazel

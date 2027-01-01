@@ -13,7 +13,7 @@ if _ACTION ~= "compilecommands" then
         location(out)
 end
 
-for _, name in ipairs({ "GLFW", "Glad", "ImGui", "Hazel", "Hazel-Test", "Sandbox" }) do
+for _, name in ipairs({ "GLFW", "Glad", "ImGui", "stb_image", "Catch2", "Hazel", "Hazel-Test", "Sandbox" }) do
     project(name)
         location(out)
         targetdir(path.join(out, "bin", outputdir, "%{prj.name}"))

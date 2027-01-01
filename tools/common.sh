@@ -80,6 +80,8 @@ parse_config() {
 
 generate() {
     local entry="$OUT/premake5.lua" file premake
+    local action="${1:-$generator}"
+    if (( $# )); then shift; fi
     premake="$(./tools/setup-premake.sh --path)"
     [[ ! -L build && ! -L "$OUT" ]] || fail "Expected a real $OUT directory."
     mkdir -p "$OUT"
@@ -94,9 +96,9 @@ generate() {
         [[ ! -L "$file" ]] || fail "Will not generate through symlink: $file"
     done
     if [[ "$generator" == gmake ]]; then
-        (cd "$OUT" && "$premake" --cc=gcc "${1:-$generator}")
+        (cd "$OUT" && "$premake" --cc=gcc "$@" "$action")
     else
-        (cd "$OUT" && "$premake" "${1:-$generator}")
+        (cd "$OUT" && "$premake" "$@" "$action")
     fi
 }
 

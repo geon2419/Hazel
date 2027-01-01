@@ -13,7 +13,7 @@ public:
 
     void SetProjection(float left, float right, float bottom, float top);
 
-    const glm::vec3& GetPosition() const
+    [[nodiscard]] const glm::vec3& GetPosition() const
     {
         return m_Position;
     }
@@ -23,7 +23,7 @@ public:
         RecalculateViewMatrix();
     }
 
-    float GetRotation() const
+    [[nodiscard]] float GetRotation() const
     {
         return m_Rotation;
     }
@@ -33,15 +33,15 @@ public:
         RecalculateViewMatrix();
     }
 
-    const glm::mat4& GetViewMatrix() const
+    [[nodiscard]] const glm::mat4& GetViewMatrix() const
     {
         return m_ViewMatrix;
     }
-    const glm::mat4& GetProjectionMatrix() const
+    [[nodiscard]] const glm::mat4& GetProjectionMatrix() const
     {
         return m_ProjectionMatrix;
     }
-    const glm::mat4& GetViewProjectionMatrix() const
+    [[nodiscard]] const glm::mat4& GetViewProjectionMatrix() const
     {
         return m_ViewProjectionMatrix;
     }

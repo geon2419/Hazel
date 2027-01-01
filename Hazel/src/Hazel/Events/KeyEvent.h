@@ -8,7 +8,7 @@ namespace Hazel
 class KeyEvent : public Event
 {
 public:
-    inline int GetKeyCode() const
+    [[nodiscard]] inline int GetKeyCode() const
     {
         return m_KeyCode;
     }
@@ -29,12 +29,12 @@ public:
     {
     }
 
-    inline int GetRepeatCount() const
+    [[nodiscard]] inline int GetRepeatCount() const
     {
         return m_RepeatCount;
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "KeyPressedEvent: " << m_KeyCode << " (" << m_RepeatCount << " repeats)";
@@ -53,7 +53,7 @@ public:
     {
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "KeyReleasedEvent: " << m_KeyCode;
@@ -70,7 +70,7 @@ public:
     {
     }
 
-    std::string ToString() const override
+    [[nodiscard]] std::string ToString() const override
     {
         std::stringstream ss;
         ss << "KeyTypedEvent: " << m_KeyCode;
@@ -79,4 +79,4 @@ public:
 
     EVENT_CLASS_TYPE(KeyTyped)
 };
-}; // namespace Hazel
+} // namespace Hazel

@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 namespace Hazel
 {
-class GraphicsContext
+class GraphicsContext : private Pinned
 {
 public:
     virtual ~GraphicsContext() = default;

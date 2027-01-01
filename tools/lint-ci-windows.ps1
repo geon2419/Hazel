@@ -6,9 +6,18 @@ param(
     [ValidateSet("advisory", "blocking")]
     [string]$Enforcement = "blocking",
 
-    [switch]$Fix
+    [switch]$Fix,
+
+    [ValidateSet("x64", "ARM64")]
+    [string]$Platform = "x64",
+
+    [ValidateSet("Debug", "Release", "Both")]
+    [string]$Configuration = "Both",
+
+    [ValidateSet("Hazel.sln", "Hazel.slnx")]
+    [string]$Solution
 )
 
 $target = Join-Path $PSScriptRoot "lint.ps1"
-& $target -Mode $Mode -Enforcement $Enforcement -Fix:$Fix
+& $target @PSBoundParameters
 exit $LASTEXITCODE

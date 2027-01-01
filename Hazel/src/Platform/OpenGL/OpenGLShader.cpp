@@ -23,6 +23,8 @@ struct PendingProgram
     PendingProgram() = default;
     PendingProgram(const PendingProgram&) = delete;
     PendingProgram& operator=(const PendingProgram&) = delete;
+    PendingProgram(PendingProgram&&) = delete;
+    PendingProgram& operator=(PendingProgram&&) = delete;
 
     ~PendingProgram()
     {
@@ -49,10 +51,12 @@ void CheckStatus(GLuint object, GLenum status, const std::string& message)
     if (length <= 1)
         throw std::runtime_error(message);
 
-    std::string log(length, '\0');
+    std::string log(static_cast<std::size_t>(length), '\0');
     GLsizei written = 0;
     getLog(object, length, &written, log.data());
-    log.resize(written);
+    if (written < 0 || written > length)
+        throw std::runtime_error(message);
+    log.resize(static_cast<std::size_t>(written));
     throw std::runtime_error(message + ": " + log);
 }
 

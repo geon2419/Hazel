@@ -7,7 +7,7 @@
 #endif
 
 #if defined(HZ_PLATFORM_WINDOWS)
-#if HZ_DYNAMIC_LINK
+#if defined(HZ_DYNAMIC_LINK) && HZ_DYNAMIC_LINK
 #ifdef HZ_BUILD_DLL
 #define HAZEL_API __declspec(dllexport)
 #else
@@ -52,7 +52,7 @@
 
 #define BIT(x) (1 << x)
 
-#define HZ_BIND_EVENT_FN(x) std::bind(&x, this, std::placeholders::_1)
+#define HZ_BIND_EVENT_FN(x) [this](auto& event) { return x(event); }
 
 namespace Hazel
 {

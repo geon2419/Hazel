@@ -16,8 +16,6 @@ public:
     OpenGLShader(const std::string& filepath);
     OpenGLShader(const std::string& name, const std::string& vertexSource, const std::string& fragmentSource);
     ~OpenGLShader() override;
-    OpenGLShader(const OpenGLShader&) = delete;
-    OpenGLShader& operator=(const OpenGLShader&) = delete;
 
     virtual void Bind() const override;
     virtual void Unbind() const override;
@@ -27,7 +25,7 @@ public:
     void SetFloat4(const std::string& name, const glm::vec4& value) override;
     void SetMat4(const std::string& name, const glm::mat4& value) override;
 
-    virtual const std::string& GetName() const override
+    [[nodiscard]] virtual const std::string& GetName() const override
     {
         return m_Name;
     }

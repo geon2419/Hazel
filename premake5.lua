@@ -8,6 +8,11 @@ newoption {
 	}
 }
 
+newoption {
+	trigger = "sanitize",
+	description = "Enable AddressSanitizer and UndefinedBehaviorSanitizer (macOS/Linux)"
+}
+
 workspace "Hazel"
 	configurations
 	{
@@ -79,6 +84,8 @@ end
 VendorLibrary("GLFW")
 include "Hazel/vendor/Glad"
 VendorLibrary("ImGui")
+VendorLibrary("stb_image")
+VendorLibrary("Catch2")
 
 -- The compilation database only supports targets that compile source files.
 if _ACTION ~= "compilecommands" then
@@ -100,20 +107,35 @@ local function FirstPartyProject(name, projectKind)
 		objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
 		files { "%{prj.name}/src/**.h", "%{prj.name}/src/**.cpp" }
 
+	filter "system:macosx or linux"
+		buildoptions {
+			"-Wall", "-Wextra", "-Wpedantic", "-Werror",
+			"-Wshadow", "-Woverloaded-virtual", "-Wimplicit-fallthrough", "-Wformat=2",
+			"-Wundef", "-Wswitch-enum", "-Wold-style-cast", "-Wnon-virtual-dtor",
+			"-Wconversion", "-Wsign-conversion", "-Wdouble-promotion", "-Wcast-qual",
+			"-Wextra-semi", "-Wnull-dereference"
+		}
+
+	filter { "system:macosx or linux", "options:sanitize" }
+		buildoptions { "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-sanitize-recover=undefined" }
+		if projectKind == "ConsoleApp" then
+			linkoptions { "-fsanitize=address,undefined" }
+		end
+
 	filter "system:windows"
 		systemversion "latest"
 		defines { "HZ_PLATFORM_WINDOWS" }
 		warnings "Extra"
 		externalwarnings "Off"
+		fatalwarnings { "All" }
 		buildoptions { "/utf-8", "/permissive-", "/Zc:__cplusplus" }
 
 	filter "system:macosx"
 		defines { "HZ_PLATFORM_MACOS", "GLFW_INCLUDE_NONE", "GL_SILENCE_DEPRECATION" }
-		buildoptions { "-Wall", "-Wextra", "-Wpedantic" }
 
 	filter "system:linux"
 		defines { "HZ_PLATFORM_LINUX", "GLFW_INCLUDE_NONE" }
-		buildoptions { "-Wall", "-Wextra", "-Wpedantic", "-pthread" }
+		buildoptions { "-pthread" }
 
 	filter "configurations:Debug"
 		defines { "HZ_DEBUG", "HZ_ENABLE_ASSERTS" }
@@ -136,8 +158,6 @@ end
 FirstPartyProject("Hazel", "StaticLib")
 	files
 	{
-		"Hazel/vendor/stb_image/**.h",
-		"Hazel/vendor/stb_image/**.cpp",
 		"Hazel/vendor/glm/glm/**.hpp",
 		"Hazel/vendor/glm/glm/**.inl"
 	}
@@ -153,7 +173,7 @@ FirstPartyProject("Hazel", "StaticLib")
 		"%{IncludeDir.glm}",
 		"%{IncludeDir.stb_image}"
 	}
-	links { "GLFW", "Glad", "ImGui" }
+	links { "GLFW", "Glad", "ImGui", "stb_image" }
 	pchheader "hzpch.h"
 	pchsource "Hazel/src/hzpch.cpp"
 
@@ -164,9 +184,9 @@ FirstPartyProject("Hazel", "StaticLib")
 	filter "system:macosx"
 		pchheader "src/hzpch.h"
 
-	-- GCC 13 rejects stb_image's SSE2 shift intrinsics in unoptimized x64 builds.
-	filter { "system:linux", "architecture:x86_64" }
-		defines { "STBI_NO_SIMD" }
+	-- Xcode precompiles the prefix header directly. The MSVC stub creates an empty archive member.
+	filter "action:xcode4"
+		removefiles { "Hazel/src/hzpch.cpp" }
 
 	filter {}
 
@@ -180,7 +200,7 @@ local function ConsoleProject(name)
 		links { "gdi32" }
 
 	filter "system:linux"
-		links { "ImGui", "GLFW", "Glad", "GL", "X11", "dl", "m" }
+		links { "ImGui", "GLFW", "Glad", "stb_image", "GL", "X11", "dl", "m" }
 		linkoptions { "-pthread" }
 
 	filter "system:macosx"
@@ -197,7 +217,7 @@ ConsoleProject("Sandbox")
 	filter {}
 
 ConsoleProject("Hazel-Test")
-	files { "%{IncludeDir.Catch2}/catch_amalgamated.cpp" }
+	links { "Catch2" }
 	externalincludedirs { "%{IncludeDir.Catch2}" }
 
 filter {}

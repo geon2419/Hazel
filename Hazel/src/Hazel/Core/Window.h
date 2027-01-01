@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Hazel/Core/Pinned.h"
+
 #include "hzpch.h"
 
 #include "Hazel/Core/Core.h"
@@ -20,7 +22,7 @@ struct WindowProps
     }
 };
 
-class Window
+class Window : private Pinned
 {
 public:
     using EventCallbackFn = std::function<void(Event&)>;
@@ -29,16 +31,16 @@ public:
 
     virtual void OnUpdate() = 0;
 
-    virtual unsigned int GetWidth() const = 0;
-    virtual unsigned int GetHeight() const = 0;
+    [[nodiscard]] virtual unsigned int GetWidth() const = 0;
+    [[nodiscard]] virtual unsigned int GetHeight() const = 0;
 
     // NOTE: Window attributes
     virtual void SetEventCallback(const EventCallbackFn& callback) = 0;
     virtual void SetVSync(bool enabled) = 0;
-    virtual bool IsVSync() const = 0;
+    [[nodiscard]] virtual bool IsVSync() const = 0;
 
-    virtual void* GetNativeWindow() const = 0;
+    [[nodiscard]] virtual void* GetNativeWindow() const = 0;
 
-    static std::unique_ptr<Window> Create(const WindowProps& props = WindowProps());
+    [[nodiscard]] static std::unique_ptr<Window> Create(const WindowProps& props = WindowProps());
 };
 } // namespace Hazel

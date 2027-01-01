@@ -9,14 +9,12 @@ class OpenGLVertexBuffer : public VertexBuffer
 {
 public:
     explicit OpenGLVertexBuffer(std::span<const float> vertices);
-    OpenGLVertexBuffer(const OpenGLVertexBuffer&) = delete;
-    OpenGLVertexBuffer& operator=(const OpenGLVertexBuffer&) = delete;
     virtual ~OpenGLVertexBuffer() override;
 
     virtual void Bind() const override;
     virtual void Unbind() const override;
 
-    virtual const BufferLayout& GetLayout() const override
+    [[nodiscard]] virtual const BufferLayout& GetLayout() const override
     {
         return m_Layout;
     }
@@ -34,14 +32,12 @@ class OpenGLIndexBuffer : public IndexBuffer
 {
 public:
     explicit OpenGLIndexBuffer(std::span<const uint32_t> indices);
-    OpenGLIndexBuffer(const OpenGLIndexBuffer&) = delete;
-    OpenGLIndexBuffer& operator=(const OpenGLIndexBuffer&) = delete;
     virtual ~OpenGLIndexBuffer() override;
 
     virtual void Bind() const override;
     virtual void Unbind() const override;
 
-    virtual uint32_t GetCount() const override
+    [[nodiscard]] virtual uint32_t GetCount() const override
     {
         return m_Count;
     }
