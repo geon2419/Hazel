@@ -6,11 +6,8 @@
 #include "imgui.h"
 
 #include "Hazel/Core/Application.h"
-#include "Hazel/Core/Core.h"
 
-// NOTE: Temporary
 #include "GLFW/glfw3.h"
-#include "glad/glad.h"
 
 namespace Hazel
 {
@@ -27,10 +24,11 @@ void ImGuiLayer::OnAttach()
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
-    static_cast<void>(io);
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    io.ConfigDpiScaleFonts = true;
+    io.ConfigDpiScaleViewports = true;
 
     ImGui::StyleColorsDark();
 
@@ -44,13 +42,10 @@ void ImGuiLayer::OnAttach()
     Application& app = Application::Get();
     GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
 
-    // NOTE: HiDPI
-    float xscale = 1.0f;
-    float yscale = 1.0f;
-    glfwGetWindowContentScale(window, &xscale, &yscale);
-    float scale = (xscale > 0.0f) ? xscale : 1.0f;
-    io.FontGlobalScale = scale;
-    ImGui::GetStyle().ScaleAllSizes(scale);
+    // Scale padding once. The GLFW backend handles Retina framebuffer density and per-viewport font DPI.
+    const float scale = ImGui_ImplGlfw_GetContentScaleForWindow(window);
+    if (scale > 0.0f)
+        style.ScaleAllSizes(scale);
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init("#version 410");
@@ -78,30 +73,15 @@ void ImGuiLayer::Begin()
 
 void ImGuiLayer::End()
 {
-    ImGuiIO& io = ImGui::GetIO();
-    Application& app = Application::Get();
-    io.DisplaySize =
-        ImVec2(static_cast<float>(app.GetWindow().GetWidth()), static_cast<float>(app.GetWindow().GetHeight()));
-
-    // NOTE: HiDPI
-    GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
-    int framebufferWidth = 0;
-    int framebufferHeight = 0;
-    glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
-    if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f)
-        io.DisplayFramebufferScale = ImVec2(static_cast<float>(framebufferWidth) / io.DisplaySize.x,
-                                            static_cast<float>(framebufferHeight) / io.DisplaySize.y);
-
-    // Rendering
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
     {
-        GLFWwindow* backup_current_context = glfwGetCurrentContext();
+        GLFWwindow* previousContext = glfwGetCurrentContext();
         ImGui::UpdatePlatformWindows();
         ImGui::RenderPlatformWindowsDefault();
-        glfwMakeContextCurrent(backup_current_context);
+        glfwMakeContextCurrent(previousContext);
     }
 }
 } // namespace Hazel

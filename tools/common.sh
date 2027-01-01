@@ -31,21 +31,28 @@ check_tools() {
 }
 
 check_dependencies() {
-    local path expected file
+    local path expected file url
     for path in Hazel/vendor/{GLFW,glm,imgui,spdlog}; do
         expected="$(git rev-parse --verify "HEAD:$path")"
         [[ "$(git rev-parse --verify ":$path")" == "$expected" ]] ||
             fail "Staged submodule change: $path. Check git status."
         if [[ ! -e "$path/.git" ]]; then
             [[ "${1:-}" == "--init" ]] || fail "$path is missing. Run ./tools/setup.sh."
-            git submodule update --init --recursive -- "$path"
+            case "$path" in
+                Hazel/vendor/GLFW|Hazel/vendor/imgui)
+                    # Older clones may have a fork URL cached in their shared Git config.
+                    url="$(git config -f .gitmodules --get "submodule.$path.url")"
+                    git -c "submodule.$path.url=$url" submodule update --init --recursive -- "$path"
+                    ;;
+                *) git submodule update --init --recursive -- "$path" ;;
+            esac
         fi
         [[ -e "$path/.git" && "$(git -C "$path" rev-parse HEAD)" == "$expected" ]] ||
             fail "$path does not match $expected. Check git submodule status."
     done
 
-    for file in GLFW/{include/GLFW/glfw3.h,premake5.lua} glm/glm/glm.hpp \
-        imgui/{imgui.h,premake5.lua} spdlog/include/spdlog/spdlog.h \
+    for file in GLFW/{include/GLFW/glfw3.h,src/context.c} glm/glm/glm.hpp \
+        imgui/{imgui.h,imgui.cpp,imgui_demo.cpp,backends/imgui_impl_{glfw,opengl3}.cpp} spdlog/include/spdlog/spdlog.h \
         Glad/{include/glad/glad.h,include/KHR/khrplatform.h,src/glad.c,premake5.lua} \
         Catch2/catch_amalgamated.{hpp,cpp} stb_image/stb_image.{h,cpp}; do
         [[ -s "Hazel/vendor/$file" ]] || fail "Missing Hazel/vendor/$file. Check your checkout and run ./tools/setup.sh."
