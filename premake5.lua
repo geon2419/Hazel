@@ -146,6 +146,7 @@ ConsoleProject("Sandbox")
 	files { "Sandbox/assets/shaders/**.glsl", "Sandbox/packages.config" }
 
 ConsoleProject("Hazel-Test")
+	files { "%{IncludeDir.Catch2}/catch_amalgamated.cpp" }
 	externalincludedirs { "%{IncludeDir.Catch2}" }
 
 filter {}

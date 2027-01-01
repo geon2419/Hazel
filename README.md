@@ -82,6 +82,22 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 - 서브모듈이 없으면 `./tools/setup.sh`를 실행합니다. 커밋이 다르면 자동으로 변경하지 않으므로 `git submodule status`와 해당 모듈의 로컬 변경을 먼저 확인합니다.
 - 포맷 오류는 `./tools/format.sh --fix`로 고친 뒤 `git diff`로 검토합니다. 빌드나 테스트 오류는 실패한 구성으로 개별 명령을 다시 실행해 확인합니다.
 
+### Catch2 테스트 확인
+
+Hazel-Test는 [Catch2 v3.16.1](Hazel/vendor/Catch2/README.md)을 사용합니다. `catch_amalgamated.cpp`가 테스트 실행 진입점도 제공하므로 Hazel-Test에서만 한 번 빌드합니다. 새 테스트는 `Hazel-Test/src`에 추가하고 `"catch_amalgamated.hpp"`를 포함한 뒤 프로젝트를 다시 생성합니다.
+
+macOS에서 빌드한 실행 파일의 버전, 테스트 이름과 태그를 확인하고 특정 태그만 실행하려면 저장소 루트에서 다음 명령을 사용합니다.
+
+```bash
+runner=./build/local-macos/bin/Debug-macosx-AARCH64/Hazel-Test/Hazel-Test
+"$runner" --libidentify
+"$runner" --list-tests --verbosity quiet --order lex
+"$runner" --list-tags
+"$runner" '[Timestep]' --colour-mode none
+```
+
+Windows 개발자 PowerShell에서는 `.\bin\Debug-windows-x86_64\Hazel-Test\Hazel-Test.exe --libidentify`처럼 같은 옵션을 사용합니다. Release는 경로의 `Debug`를 `Release`로 바꿉니다. 로그에서 `framework: Catch2`와 `version: 3.16.1`을 확인합니다. 태그를 생략하면 전체 테스트를 실행하며, 일치하는 테스트가 없으면 실패합니다.
+
 ### 포맷과 커밋 전 검사
 
 두 운영체제 모두 `tools/llvm-version.txt`에 지정한 clang-format **23.1.8**을 사용합니다. 별도 Python 가상환경을 활성화했다면 `python -m pip install clang-format==23.1.8`로 준비할 수 있습니다. `clang-format --version`이 다르면 `PATH`에서 먼저 찾는 실행 파일을 확인합니다.

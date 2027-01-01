@@ -47,7 +47,7 @@ check_dependencies() {
     for file in GLFW/{include/GLFW/glfw3.h,premake5.lua} glm/glm/glm.hpp \
         imgui/{imgui.h,premake5.lua} spdlog/include/spdlog/spdlog.h \
         Glad/{include/glad/glad.h,include/KHR/khrplatform.h,src/glad.c,premake5.lua} \
-        Catch2/catch.hpp stb_image/stb_image.{h,cpp}; do
+        Catch2/catch_amalgamated.{hpp,cpp} stb_image/stb_image.{h,cpp}; do
         [[ -s "Hazel/vendor/$file" ]] || fail "Missing Hazel/vendor/$file. Check your checkout and run ./tools/setup.sh."
     done
 }
@@ -89,9 +89,9 @@ build_all() {
 
 run_tests() {
     local result
-    result="$("$1" --use-colour no)" || { echo "$result" >&2; return 1; }
+    result="$("$1" --colour-mode none)" || { echo "$result" >&2; return 1; }
     echo "$result"
-    # Catch2 v2 may exit successfully even when no tests are registered.
-    grep -Eq '^All tests passed .* in [1-9][0-9]* test cases?\)$' <<< "$result" ||
+    # Require both a successful exit and a non-empty Catch2 console summary.
+    grep -Eq '^All tests passed \([1-9][0-9]* assertions? in [1-9][0-9]* test cases?\)$' <<< "$result" ||
         fail "No passing Catch2 test cases reported."
 }

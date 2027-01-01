@@ -1,4 +1,4 @@
-#include "catch.hpp"
+#include "catch_amalgamated.hpp"
 
 #include "Hazel/Core/Layer.h"
 #include "Hazel/Core/LayerStack.h"

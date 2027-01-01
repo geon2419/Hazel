@@ -1,4 +1,4 @@
-#include "catch.hpp"
+#include "catch_amalgamated.hpp"
 
 #include "Hazel/Renderer/OrthographicCameraController.h"
 
@@ -10,9 +10,9 @@ namespace Hazel
 static void RequireProjection(const OrthographicCameraController& controller, float aspect, float zoom)
 {
     const auto& projection = controller.GetCamera().GetProjectionMatrix();
-    REQUIRE(controller.GetZoomLevel() == Approx(zoom));
-    REQUIRE(projection[0][0] == Approx(1.0f / (aspect * zoom)));
-    REQUIRE(projection[1][1] == Approx(1.0f / zoom));
+    REQUIRE(controller.GetZoomLevel() == Catch::Approx(zoom));
+    REQUIRE(projection[0][0] == Catch::Approx(1.0f / (aspect * zoom)));
+    REQUIRE(projection[1][1] == Catch::Approx(1.0f / zoom));
     for (int column = 0; column < 4; ++column)
         for (int row = 0; row < 4; ++row)
             REQUIRE(std::isfinite(projection[column][row]));
