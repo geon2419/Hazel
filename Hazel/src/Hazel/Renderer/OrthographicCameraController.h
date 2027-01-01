@@ -29,13 +29,11 @@ public:
     float GetZoomLevel() const
     {
         return m_ZoomLevel;
-    };
-    void SetZoomLevel(float level)
-    {
-        m_ZoomLevel = level;
     }
+    void SetZoomLevel(float level);
 
 private:
+    void UpdateProjection();
     bool OnMouseScrolled(MouseScrolledEvent& e);
     bool OnWindowResized(WindowResizeEvent& e);
 
