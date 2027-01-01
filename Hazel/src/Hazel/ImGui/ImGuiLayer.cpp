@@ -9,6 +9,8 @@
 
 #include "GLFW/glfw3.h"
 
+#include <stdexcept>
+
 namespace Hazel
 {
 ImGuiLayer::ImGuiLayer() : Layer("ImGuiLayer")
@@ -47,14 +49,22 @@ void ImGuiLayer::OnAttach()
     if (scale > 0.0f)
         style.ScaleAllSizes(scale);
 
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 410");
+    if (!ImGui_ImplGlfw_InitForOpenGL(window, true))
+        throw std::runtime_error("Failed to initialize ImGui GLFW backend");
+    if (!ImGui_ImplOpenGL3_Init("#version 410"))
+        throw std::runtime_error("Failed to initialize ImGui OpenGL backend");
 }
 
 void ImGuiLayer::OnDetach()
 {
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
+    // Attachment may have failed before either backend finished initialization.
+    if (!ImGui::GetCurrentContext())
+        return;
+    const auto& io = ImGui::GetIO();
+    if (io.BackendRendererUserData)
+        ImGui_ImplOpenGL3_Shutdown();
+    if (io.BackendPlatformUserData)
+        ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
 }
 

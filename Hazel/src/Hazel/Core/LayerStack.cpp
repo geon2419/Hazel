@@ -1,45 +1,83 @@
 #include "hzpch.h"
 #include "Hazel/Core/LayerStack.h"
 
+#include <stdexcept>
+
 namespace Hazel
 {
-
-LayerStack::LayerStack()
-{
-}
 LayerStack::~LayerStack()
 {
-    for (Layer* layer : m_Layers)
-        delete layer;
+    Clear();
 }
 
-void LayerStack::PushLayer(Layer* layer)
+Layer* LayerStack::PushLayer(Scope<Layer> layer)
 {
-    m_Layers.emplace(m_Layers.begin() + m_LayerInsertIndex, layer);
-    m_LayerInsertIndex++;
+    return Push(std::move(layer), false);
 }
 
-void LayerStack::PushOverlay(Layer* overlay)
+Layer* LayerStack::PushOverlay(Scope<Layer> overlay)
 {
-    m_Layers.emplace_back(overlay);
+    return Push(std::move(overlay), true);
 }
 
-void LayerStack::PopLayer(Layer* layer)
+Layer* LayerStack::Push(Scope<Layer> layer, bool overlay)
 {
-    auto it = std::find(m_Layers.begin(), m_Layers.end(), layer);
-    if (it != m_Layers.end())
+    if (!layer)
+        throw std::invalid_argument("Cannot attach a null layer");
+
+    Layer* observer = layer.get();
+    auto position = overlay ? m_Layers.end() : m_Layers.begin() + m_LayerInsertIndex;
+    m_Layers.insert(position, std::move(layer));
+    if (!overlay)
+        ++m_LayerInsertIndex;
+
+    try
     {
-        m_Layers.erase(it);
-        m_LayerInsertIndex--;
+        observer->OnAttach();
     }
+    catch (...)
+    {
+        // OnAttach may have caused the vector to reallocate. Find the original object again.
+        Pop(observer, m_Layers.begin(), m_Layers.end());
+        throw;
+    }
+    return observer;
 }
 
-void LayerStack::PopOverlay(Layer* overlay)
+Scope<Layer> LayerStack::PopLayer(Layer* layer)
 {
-    auto it = std::find(m_Layers.begin(), m_Layers.end(), overlay);
-    if (it != m_Layers.end())
-    {
-        m_Layers.erase(it);
-    }
+    return Pop(layer, m_Layers.begin(), m_Layers.begin() + m_LayerInsertIndex);
+}
+
+Scope<Layer> LayerStack::PopOverlay(Layer* overlay)
+{
+    return Pop(overlay, m_Layers.begin() + m_LayerInsertIndex, m_Layers.end());
+}
+
+Scope<Layer> LayerStack::Pop(Layer* layer, Layers::iterator first, Layers::iterator last)
+{
+    auto it = std::find_if(first, last, [layer](const auto& item) { return item.get() == layer; });
+    if (it == last)
+        return {};
+    return Remove(it);
+}
+
+Scope<Layer> LayerStack::Remove(Layers::iterator position)
+{
+    if (position < m_Layers.begin() + m_LayerInsertIndex)
+        --m_LayerInsertIndex;
+    auto layer = std::move(*position);
+    m_Layers.erase(position);
+    layer->OnDetach();
+    return layer;
+}
+
+void LayerStack::Clear()
+{
+    // Release normal layers first, then overlays in reverse order (ImGui was pushed first).
+    while (m_LayerInsertIndex > 0)
+        Remove(m_Layers.begin() + (m_LayerInsertIndex - 1));
+    while (!m_Layers.empty())
+        Remove(m_Layers.end() - 1);
 }
 } // namespace Hazel

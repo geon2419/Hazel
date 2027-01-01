@@ -9,7 +9,7 @@
 
 namespace Hazel
 {
-VertexBuffer* VertexBuffer::Create(float* vertices, uint32_t size)
+Ref<VertexBuffer> VertexBuffer::Create(std::span<const float> vertices)
 {
     switch (Renderer::GetAPI())
     {
@@ -19,7 +19,7 @@ VertexBuffer* VertexBuffer::Create(float* vertices, uint32_t size)
         return nullptr;
     }
     case RendererAPI::API::OpenGL: {
-        return new OpenGLVertexBuffer(vertices, size);
+        return std::make_shared<OpenGLVertexBuffer>(vertices);
     }
     }
 
@@ -27,7 +27,7 @@ VertexBuffer* VertexBuffer::Create(float* vertices, uint32_t size)
     return nullptr;
 }
 
-IndexBuffer* IndexBuffer::Create(uint32_t* indices, uint32_t count)
+Ref<IndexBuffer> IndexBuffer::Create(std::span<const uint32_t> indices)
 {
     switch (Renderer::GetAPI())
     {
@@ -37,7 +37,7 @@ IndexBuffer* IndexBuffer::Create(uint32_t* indices, uint32_t count)
         return nullptr;
     }
     case RendererAPI::API::OpenGL: {
-        return new OpenGLIndexBuffer(indices, count);
+        return std::make_shared<OpenGLIndexBuffer>(indices);
     }
     }
 

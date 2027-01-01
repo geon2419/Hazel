@@ -1,5 +1,14 @@
 #pragma once
 
+#include "Hazel/Core/Core.h"
+#include "Hazel/Core/Log.h"
+
+#include <cstdint>
+#include <initializer_list>
+#include <span>
+#include <string>
+#include <vector>
+
 namespace Hazel
 {
 
@@ -166,7 +175,7 @@ public:
     virtual const BufferLayout& GetLayout() const = 0;
     virtual void SetLayout(const BufferLayout& layout) = 0;
 
-    static VertexBuffer* Create(float* vertices, uint32_t size);
+    [[nodiscard]] static Ref<VertexBuffer> Create(std::span<const float> vertices);
 };
 
 class IndexBuffer
@@ -179,6 +188,6 @@ public:
 
     virtual uint32_t GetCount() const = 0;
 
-    static IndexBuffer* Create(uint32_t* indices, uint32_t count);
+    [[nodiscard]] static Ref<IndexBuffer> Create(std::span<const uint32_t> indices);
 };
 } // namespace Hazel

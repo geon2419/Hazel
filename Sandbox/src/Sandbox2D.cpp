@@ -14,21 +14,19 @@ void Sandbox2D::OnAttach()
 {
     m_SquareVA = Hazel::VertexArray::Create();
 
-    float squareVertices[3 * 4] = {
+    const float squareVertices[3 * 4] = {
         -0.5f, -0.5f, 0.0f, // Bottom-left
         0.5f,  -0.5f, 0.0f, // Bottom-right
         0.5f,  0.5f,  0.0f, // Top-right
         -0.5f, 0.5f,  0.0f  // Top-left
     };
 
-    Hazel::Ref<Hazel::VertexBuffer> squareVB;
-    squareVB.reset(Hazel::VertexBuffer::Create(squareVertices, sizeof(squareVertices)));
+    auto squareVB = Hazel::VertexBuffer::Create(squareVertices);
     squareVB->SetLayout({{Hazel::ShaderDataType::Float3, "a_Position"}});
     m_SquareVA->AddVertexBuffer(squareVB);
 
-    uint32_t squareIndices[6] = {0, 1, 2, 2, 3, 0};
-    Hazel::Ref<Hazel::IndexBuffer> squareIB;
-    squareIB.reset(Hazel::IndexBuffer::Create(squareIndices, sizeof(squareIndices) / sizeof(uint32_t)));
+    const uint32_t squareIndices[6] = {0, 1, 2, 2, 3, 0};
+    auto squareIB = Hazel::IndexBuffer::Create(squareIndices);
     m_SquareVA->SetIndexBuffer(squareIB);
 
     m_FlatColorShader = Hazel::Shader::Create("assets/shaders/FlatColor.glsl");
