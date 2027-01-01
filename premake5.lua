@@ -48,6 +48,9 @@ filter "system:windows"
 filter "system:macosx"
 	architecture "ARM64"
 
+filter "system:linux"
+	architecture (_OPTIONS["arch"] or os.hostarch())
+
 filter {}
 
 local function VendorLibrary(name)
@@ -108,6 +111,10 @@ local function FirstPartyProject(name, projectKind)
 		defines { "HZ_PLATFORM_MACOS", "GLFW_INCLUDE_NONE", "GL_SILENCE_DEPRECATION" }
 		buildoptions { "-Wall", "-Wextra", "-Wpedantic" }
 
+	filter "system:linux"
+		defines { "HZ_PLATFORM_LINUX", "GLFW_INCLUDE_NONE" }
+		buildoptions { "-Wall", "-Wextra", "-Wpedantic", "-pthread" }
+
 	filter "configurations:Debug"
 		defines { "HZ_DEBUG", "HZ_ENABLE_ASSERTS" }
 		runtime "Debug"
@@ -157,8 +164,9 @@ FirstPartyProject("Hazel", "StaticLib")
 	filter "system:macosx"
 		pchheader "src/hzpch.h"
 
-	filter "system:linux"
-		defines { "GLFW_INCLUDE_NONE", "STBI_NO_SIMD" }
+	-- GCC 13 rejects stb_image's SSE2 shift intrinsics in unoptimized x64 builds.
+	filter { "system:linux", "architecture:x86_64" }
+		defines { "STBI_NO_SIMD" }
 
 	filter {}
 
@@ -171,6 +179,10 @@ local function ConsoleProject(name)
 	filter "system:windows"
 		links { "gdi32" }
 
+	filter "system:linux"
+		links { "ImGui", "GLFW", "Glad", "GL", "X11", "dl", "m" }
+		linkoptions { "-pthread" }
+
 	filter "system:macosx"
 		links { "Cocoa.framework", "IOKit.framework", "QuartzCore.framework", "CoreFoundation.framework",
 		        "CoreVideo.framework", "OpenGL.framework" }
@@ -179,8 +191,10 @@ local function ConsoleProject(name)
 end
 
 ConsoleProject("Sandbox")
-	links { "ImGui" }
 	files { "Sandbox/assets/shaders/**.glsl", "Sandbox/packages.config" }
+	filter "system:not linux"
+		links { "ImGui" }
+	filter {}
 
 ConsoleProject("Hazel-Test")
 	files { "%{IncludeDir.Catch2}/catch_amalgamated.cpp" }
