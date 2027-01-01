@@ -73,9 +73,13 @@ done
 
 echo "[$vm] Generating VS 2026 solution: $config | $platform"
 export COPYFILE_DISABLE=1
+sources=(premake5.lua .clang-format tools/lint.ps1 Hazel Sandbox Hazel-Test)
+if [[ -d build-scripts ]]; then
+    sources+=(build-scripts)
+fi
 tar -cf - --exclude=.git --exclude='*.xcodeproj' --exclude='*.vcxproj*' \
     --exclude='*.xcworkspace' --exclude=.vs --exclude=.DS_Store \
-    premake5.lua .clang-format tools/lint.ps1 Hazel Sandbox Hazel-Test |
+    "${sources[@]}" |
     tar -xf - -C "$stage/src"
 (
     cd "$stage/src"
