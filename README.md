@@ -51,6 +51,24 @@ msbuild .\Hazel.sln /m /t:Sandbox /p:Configuration=Debug /p:Platform=x64
 
 Release는 명령과 경로의 `Debug`를 `Release`로 바꿉니다. Visual Studio 2026을 사용하려면 `.\GenerateProjects.bat vs2026`으로 생성하고 MSBuild에 `Hazel.sln` 대신 `Hazel.slnx`를 전달합니다.
 
+### macOS에서 Parallels로 Windows 빌드
+
+Mac에 Parallels CLI(`prlctl`)와 `vs2026`을 지원하는 Premake 5가 필요합니다.
+Windows VM에는 Parallels Tools, Visual Studio 2026의 C++ 데스크톱 개발 도구(대상 아키텍처용 MSVC 포함), Windows SDK가 필요합니다.
+Windows에 로그인한 사용자가 Mac의 `~/Downloads`를 `Z:\Downloads`로 볼 수 있어야 합니다.
+
+```bash
+./tools/build-parallels.sh                                    # Debug x64 전체 빌드
+./tools/build-parallels.sh --test                             # 빌드 후 Hazel-Test 실행
+./tools/build-parallels.sh --arch arm64 --config Release --test
+./tools/build-parallels.sh --vm "Windows 11" --arch x64 --keep
+```
+
+기본 VM은 `Windows 11`입니다. 중지되거나 일시 중단된 VM은 시작 또는 재개하며, 작업 후에도 실행 상태로 둡니다.
+현재 작업 트리의 소스(미커밋 변경 포함)를 복사하고 Mac에서 솔루션을 생성한 뒤 Windows에서 빌드합니다.
+매번 새로 빌드하며 `Sandbox.exe`와 `Hazel-Test.exe`의 아키텍처를 확인합니다. Sandbox는 실행하지 않습니다.
+기본적으로 임시 사본과 빌드 결과를 삭제합니다. 실행 파일이 필요하면 `--keep`을 지정하고 출력된 Windows 경로를 확인하세요.
+
 ### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
 Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, `clang-format` 23.1.8을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
@@ -115,7 +133,7 @@ Windows 개발자 PowerShell에서는 `.\bin\Debug-windows-x86_64\Hazel-Test\Haz
 
 Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 Git Bash를 찾아 실행합니다. Git 경로와 파일 내용을 PowerShell 문자열로 변환하지 않습니다. `.gitattributes`는 셸 스크립트와 커밋 전 훅의 줄바꿈을 LF로 유지합니다.
 
-기존 Windows CI(`ci-format.yml`)는 버전을 고정하지 않아 캐시에 남은 이전 clang-format을 사용할 수 있습니다. 이 경우 검사 스크립트가 필요한 버전과 실제 버전을 출력하고 실패합니다.
+Windows GitHub Actions에서 Git Bash가 찾은 clang-format이 지정 버전과 다르거나 없으면 `tools/lint.ps1`이 러너 임시 폴더의 Python 가상환경에 지정 버전을 설치합니다. 포맷 검사에만 해당 실행 파일을 우선 사용하며, 설치나 버전 확인에 실패하면 검사를 중단합니다. 로컬에서는 자동으로 설치하지 않습니다.
 
 | 작업 | Bash | Windows PowerShell |
 | --- | --- | --- |
