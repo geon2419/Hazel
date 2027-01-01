@@ -1,0 +1,11 @@
+Checks: >
+  -*,
+  cppcoreguidelines-virtual-class-destructor,
+  modernize-use-override,
+  modernize-avoid-bind,
+  bugprone-use-after-move,
+  bugprone-branch-clone,
+  performance-for-range-copy,
+  performance-unnecessary-value-param
+WarningsAsErrors: ''
+HeaderFilterRegex: '(^|/)(Hazel|Hazel-Test|Sandbox)/src/'

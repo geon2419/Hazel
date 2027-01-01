@@ -60,7 +60,7 @@ Windows에 로그인한 사용자가 Mac의 `~/Downloads`를 `Z:\Downloads`로 �
 
 ### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
-Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, `clang-format`을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
+Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 위에서 Premake를 준비한 뒤 터미널에서 Git, `xcodebuild`, `xcrun`, `clang-format` 23.1.8을 실행할 수 있는지 확인합니다. macOS 기본 Bash 3.2에서 동작합니다.
 
 처음 한 번 `./tools/setup.sh`를 실행합니다. 도구 버전을 출력하고 누락된 서브모듈만 내려받은 뒤 커밋과 필수 파일을 확인합니다. 도구를 설치하거나 Git 훅 설정을 바꾸지 않습니다.
 
@@ -100,20 +100,33 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 - 서브모듈이 없으면 `./tools/setup.sh`를 실행합니다. 커밋이 다르면 자동으로 변경하지 않으므로 `git submodule status`와 해당 모듈의 로컬 변경을 먼저 확인합니다.
 - 포맷 오류는 `./tools/format.sh --fix`로 고친 뒤 `git diff`로 검토합니다. 빌드나 테스트 오류는 실패한 구성으로 개별 명령을 다시 실행해 확인합니다.
 
-### Lint
+### 포맷과 커밋 전 검사
 
-#### macOS/Linux (Bash)
+두 운영체제 모두 `tools/llvm-version.txt`에 지정한 clang-format **23.1.8**을 사용합니다. 별도 Python 가상환경을 활성화했다면 `python -m pip install clang-format==23.1.8`로 준비할 수 있습니다. `clang-format --version`이 다르면 `PATH`에서 먼저 찾는 실행 파일을 확인합니다.
 
-- Lint(Check only): `./tools/lint.sh --check`
-- Lint(Auto format): `./tools/lint.sh --fix`
-- Pre-Commit(Check staged changes only): `./tools/lint-precommit.sh`
+Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 Git Bash를 찾아 실행합니다. Git 경로와 파일 내용을 PowerShell 문자열로 변환하지 않습니다. `.gitattributes`는 셸 스크립트와 커밋 전 훅의 줄바꿈을 LF로 유지합니다.
 
-#### Windows (PowerShell)
+Windows GitHub Actions에서 Git Bash가 찾은 clang-format이 지정 버전과 다르거나 없으면 `tools/lint.ps1`이 러너 임시 폴더의 Python 가상환경에 지정 버전을 설치합니다. 포맷 검사에만 해당 실행 파일을 우선 사용하며, 설치나 버전 확인에 실패하면 검사를 중단합니다. 로컬에서는 자동으로 설치하지 않습니다.
 
-- Lint(Check only): `pwsh ./tools/lint.ps1 -Mode format -Enforcement blocking`
-- Lint(Auto format): `pwsh ./tools/lint.ps1 -Mode format -Fix -Enforcement blocking`
-- Lint(Format + warnings): `pwsh ./tools/lint.ps1 -Mode all -Enforcement advisory`
-- Pre-Commit(Check staged changes only): `pwsh ./tools/lint-precommit.ps1`
+| 작업 | Bash | Windows PowerShell |
+| --- | --- | --- |
+| 포맷 검사 (기본 동작) | `./tools/lint.sh` | `pwsh -File tools/lint.ps1` |
+| 작업 파일 수정 | `./tools/lint.sh --fix` | `pwsh -File tools/lint.ps1 -Fix` |
+| 스테이징한 내용만 검사 | `./tools/lint-precommit.sh` | `pwsh -File tools/lint-precommit.ps1` |
+| 임시 저장소에서 검사 동작 테스트 | `bash tools/test-lint.sh` | `pwsh -File tools/test-lint.ps1` |
+
+`.githooks/pre-commit`은 작업 파일이 아니라 Git 인덱스에서 커밋할 내용을 읽습니다. 일부만 스테이징한 경우 수정 뒤 `git diff --cached`로 커밋할 부분을 다시 확인합니다. 훅 설정은 자동으로 바꾸지 않습니다. Windows에서 포맷과 MSBuild 경고를 함께 확인하려면 솔루션을 생성한 뒤 `pwsh -File tools/lint.ps1 -Mode all`을 실행합니다.
+
+### 정적 분석 (macOS arm64)
+
+Python 3과 clang-tidy를 준비하고 저장소 루트에서 `./tools/tidy.sh`를 실행합니다. `./tools/check.sh`와 별도이며, Hazel, Hazel-Test, Sandbox의 `src` 아래 C++ 소스만 분석합니다. 코드 개선 경고는 권고 사항입니다. 설정 오류, SDK 확인 실패, 컴파일 명령 누락, 소스 파싱 오류는 실패로 처리합니다.
+
+스크립트는 `./tools/generate.sh compilecommands`로 Premake의 원본 데이터베이스를 생성합니다. 분석용 사본에서는 `-arch arm64`를 두 인자로 나누고 `xcrun`으로 찾은 macOS SDK를 지정합니다. 전체 분석 후 파일 하나만 다시 확인하려면 다음처럼 분석용 경로를 명시합니다.
+
+```bash
+clang-tidy --verify-config
+clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
+```
 
 ## Reference
 
