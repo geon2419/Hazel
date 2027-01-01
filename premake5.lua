@@ -68,7 +68,7 @@ local function FirstPartyProject(name, projectKind)
 		location(name)
 		kind(projectKind)
 		language "C++"
-		cppdialect "C++17"
+		cppdialect "C++20"
 		staticruntime "on"
 		targetdir ("bin/" .. outputdir .. "/%{prj.name}")
 		objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
@@ -77,10 +77,13 @@ local function FirstPartyProject(name, projectKind)
 	filter "system:windows"
 		systemversion "latest"
 		defines { "HZ_PLATFORM_WINDOWS" }
-		buildoptions { "/utf-8" }
+		warnings "Extra"
+		externalwarnings "Off"
+		buildoptions { "/utf-8", "/permissive-", "/Zc:__cplusplus" }
 
 	filter "system:macosx"
 		defines { "HZ_PLATFORM_MACOS", "GLFW_INCLUDE_NONE", "GL_SILENCE_DEPRECATION" }
+		buildoptions { "-Wall", "-Wextra", "-Wpedantic" }
 
 	filter "configurations:Debug"
 		defines { "HZ_DEBUG", "HZ_ENABLE_ASSERTS" }
@@ -110,23 +113,15 @@ FirstPartyProject("Hazel", "StaticLib")
 	}
 
 	defines { "_CRT_SECURE_NO_WARNINGS" }
-	includedirs
-	{
-		"Hazel/src",
-		"Hazel/vendor/spdlog/include",
-		"%{IncludeDir.GLFW}",
-		"%{IncludeDir.Glad}",
-		"%{IncludeDir.ImGui}",
-		"%{IncludeDir.glm}",
-		"%{IncludeDir.stb_image}"
-	}
+	includedirs { "Hazel/src" }
 	externalincludedirs
 	{
 		"Hazel/vendor/spdlog/include",
 		"%{IncludeDir.GLFW}",
 		"%{IncludeDir.Glad}",
 		"%{IncludeDir.ImGui}",
-		"%{IncludeDir.glm}"
+		"%{IncludeDir.glm}",
+		"%{IncludeDir.stb_image}"
 	}
 	links { "GLFW", "Glad", "ImGui" }
 	pchheader "hzpch.h"
@@ -146,8 +141,8 @@ FirstPartyProject("Hazel", "StaticLib")
 
 local function ConsoleProject(name)
 	FirstPartyProject(name, "ConsoleApp")
-	includedirs { "Hazel/vendor/spdlog/include", "Hazel/src", "Hazel/vendor", "%{IncludeDir.glm}" }
-	externalincludedirs { "Hazel/vendor/spdlog/include", "%{IncludeDir.glm}" }
+	includedirs { "Hazel/src" }
+	externalincludedirs { "Hazel/vendor/spdlog/include", "Hazel/vendor", "%{IncludeDir.glm}" }
 	links { "Hazel" }
 
 	filter "system:macosx"
@@ -161,7 +156,6 @@ ConsoleProject("Sandbox")
 	files { "Sandbox/assets/shaders/**.glsl", "Sandbox/packages.config" }
 
 ConsoleProject("Hazel-Test")
-	includedirs { "%{IncludeDir.Catch2}" }
 	externalincludedirs { "%{IncludeDir.Catch2}" }
 
 filter {}

@@ -23,6 +23,9 @@ static uint32_t ShaderDataTypeSize(ShaderDataType type)
 {
     switch (type)
     {
+    case ShaderDataType::None:
+        HZ_CORE_ASSERT(false, "ShaderDataType::None has no size!");
+        return 0;
     case ShaderDataType::Float:
         return 4;
     case ShaderDataType::Float2:
@@ -67,6 +70,9 @@ struct BufferElement
     {
         switch (Type)
         {
+        case ShaderDataType::None:
+            HZ_CORE_ASSERT(false, "ShaderDataType::None has no components!");
+            return 0;
         case ShaderDataType::Float:
             return 1;
         case ShaderDataType::Float2:

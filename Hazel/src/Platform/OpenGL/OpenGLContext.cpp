@@ -3,19 +3,23 @@
 
 #include <GLFW/glfw3.h>
 #include <glad/glad.h>
+#include <stdexcept>
 
 namespace Hazel
 {
 OpenGLContext::OpenGLContext(GLFWwindow* windowHandle) : m_WindowHandle(windowHandle)
 {
-    HZ_CORE_ASSERT(windowHandle, "Window handle is null!");
+    if (!windowHandle)
+        throw std::invalid_argument("OpenGL requires a valid GLFW window");
 }
 
 void OpenGLContext::Init()
 {
     glfwMakeContextCurrent(m_WindowHandle);
-    int status = gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress));
-    HZ_CORE_ASSERT(status, "Failed to initialize Glad!");
+    if (glfwGetCurrentContext() != m_WindowHandle)
+        throw std::runtime_error("Could not make the OpenGL context current");
+    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
+        throw std::runtime_error("Failed to initialize GLAD");
 
     HZ_CORE_INFO("OpenGL Info:");
     HZ_CORE_INFO("- Vendor: {0}", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
