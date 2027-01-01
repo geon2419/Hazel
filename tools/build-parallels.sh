@@ -4,10 +4,11 @@ set -euo pipefail
 usage() {
     printf '%s\n' \
         'Usage: tools/build-parallels.sh [--arch x64|arm64] [--config Debug|Release]' \
-        '                                [--test] [--vm NAME] [--keep]' \
+        '                                [--test] [--report-status] [--vm NAME] [--keep]' \
         'Defaults: x64, Debug, Windows 11. Builds the entire solution.' \
-        '  --test  Run Hazel-Test after building.' \
-        '  --keep  Keep the Windows build directory and print its path.' \
+        '  --test           Run Hazel-Test after building.' \
+        '  --report-status  Report the result as a GitHub Commit Status (requires --test).' \
+        '  --keep           Keep the Windows build directory and print its path.' \
         'The VM must have a signed-in user with Z:\Downloads mapped to ~/Downloads.'
 }
 
@@ -16,6 +17,7 @@ arch=x64
 config=Debug
 test_build=0
 keep=0
+report_status=0
 while (( $# )); do
     case "$1" in
         --arch|--config|--vm)
@@ -28,10 +30,15 @@ while (( $# )); do
             shift 2 ;;
         --test) test_build=1; shift ;;
         --keep) keep=1; shift ;;
+        --report-status) report_status=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
 done
+if (( report_status && ! test_build )); then
+    echo "Hazel: --report-status requires --test." >&2
+    exit 2
+fi
 case "$arch" in
     x64|X64) arch=x64; platform=x64; suffix=x86_64; machine=0x8664 ;;
     arm64|ARM64) arch=arm64; platform=ARM64; suffix=AARCH64; machine=0xAA64 ;;
@@ -47,6 +54,37 @@ cd "$(dirname "$0")/.."
 for tool in prlctl premake5; do
     command -v "$tool" >/dev/null || { echo "Missing: $tool" >&2; exit 1; }
 done
+
+status_context="local/windows-$arch"
+status_sha=""
+status_reported=0
+status_pending_sent=0
+stage=""
+
+cleanup() {
+    local rc=$?
+    if [[ -n "$stage" ]]; then
+        rm -rf -- "$stage"
+    fi
+    if (( report_status && status_pending_sent && ! status_reported )); then
+        status_reported=1
+        if (( rc != 0 )); then
+            ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
+                --state failure --description "$config $platform check failed (exit $rc)" || true
+        fi
+    fi
+    return "$rc"
+}
+trap cleanup EXIT
+
+if (( report_status )); then
+    status_sha="$(git rev-parse HEAD)"
+    ./tools/report-status.sh --verify-only --sha "$status_sha" --context "$status_context"
+    ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
+        --state pending --description "Running Windows $platform $config build and tests..."
+    status_pending_sent=1
+fi
+
 guest() { prlctl exec "$vm" --current-user "$@"; }
 case "$(prlctl status "$vm")" in
     *' running') ;;
@@ -56,7 +94,6 @@ case "$(prlctl status "$vm")" in
 esac
 
 stage=$(mktemp -d "$HOME/Downloads/HazelBuildXXXXXXXX")
-trap 'rm -rf -- "$stage"' EXIT
 id=${stage##*/}
 mkdir "$stage/src"
 touch "$stage/ready"
@@ -147,3 +184,11 @@ POWERSHELL
 guest cmd.exe /d /c "powershell.exe -NoProfile -NonInteractive -Command - < Z:\\Downloads\\$id\\build.txt" |
     tee "$stage/result.log"
 grep -q "HAZEL_OK_$id" "$stage/result.log" || { echo 'Incomplete VM build.' >&2; exit 1; }
+
+if (( report_status )); then
+    summary="$(tr -d '\r' < "$stage/result.log" | grep -E '^All tests passed \([1-9][0-9]* assertions? in [1-9][0-9]* test cases?\)$' | tail -n 1 || true)"
+    [[ -n "$summary" ]] || { echo 'Hazel: No passing Catch2 test summary found; refusing to report success.' >&2; exit 1; }
+    status_reported=1
+    ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
+        --state success --description "$config $platform: $summary"
+fi

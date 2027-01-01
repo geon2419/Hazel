@@ -133,8 +133,6 @@ Windows 개발자 PowerShell에서는 `.\bin\Debug-windows-x86_64\Hazel-Test\Haz
 
 Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 Git Bash를 찾아 실행합니다. Git 경로와 파일 내용을 PowerShell 문자열로 변환하지 않습니다. `.gitattributes`는 셸 스크립트와 커밋 전 훅의 줄바꿈을 LF로 유지합니다.
 
-Windows GitHub Actions에서 Git Bash가 찾은 clang-format이 지정 버전과 다르거나 없으면 `tools/lint.ps1`이 러너 임시 폴더의 Python 가상환경에 지정 버전을 설치합니다. 포맷 검사에만 해당 실행 파일을 우선 사용하며, 설치나 버전 확인에 실패하면 검사를 중단합니다. 로컬에서는 자동으로 설치하지 않습니다.
-
 | 작업 | Bash | Windows PowerShell |
 | --- | --- | --- |
 | 포맷 검사 (기본 동작) | `./tools/lint.sh` | `pwsh -File tools/lint.ps1` |
@@ -154,6 +152,24 @@ Python 3과 clang-tidy를 준비하고 저장소 루트에서 `./tools/tidy.sh`�
 clang-tidy --verify-config
 clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
 ```
+
+### 로컬 검증 결과 GitHub 체크 표시
+
+GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표시(Commit Status)로 보낼 수 있습니다. `gh` CLI 인증이 필요하며, 기본 실행에서는 아무것도 전송하지 않습니다. `--report-status`를 붙인 경우에만 전송합니다.
+
+```bash
+./tools/check.sh --report-status
+./tools/build-parallels.sh --arch x64 --config Release --test --report-status
+./tools/build-parallels.sh --arch arm64 --config Release --test --report-status
+```
+
+- `local/macos-arm64`: `tools/check.sh --report-status` (Debug·Release 빌드 및 테스트)
+- `local/windows-x64`: `tools/build-parallels.sh --arch x64 --test --report-status`
+- `local/windows-arm64`: `tools/build-parallels.sh --arch arm64 --test --report-status`
+
+작업 트리와 서브모듈에 미커밋 변경이 있으면 전송을 거부합니다. `--report-status`는 원격에 푸시된 커밋 SHA에서 실행해야 하며, 커밋을 수정(amend·rebase)해 SHA가 바뀌면 다시 실행해야 합니다. Windows 스크립트는 `--test`를 함께 지정해야 상태를 전송합니다.
+
+`main` 브랜치 보호 규칙은 `ci/conventions`와 함께 위 세 가지 로컬 상태를 필수 검사로 요구합니다. 포맷 검사는 `tools/check.sh --report-status` 실행 시 함께 수행됩니다.
 
 ## Reference
 
