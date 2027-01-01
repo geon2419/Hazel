@@ -1,180 +1,104 @@
 #include "hzpch.h"
 #include "OpenGLShader.h"
 
-#include "Hazel/Core/FileSystem.h"
+#include "Hazel/Renderer/ShaderSource.h"
 
-#include <fstream>
+#include <filesystem>
+#include <stdexcept>
+#include <utility>
+
 #include <glad/glad.h>
-
 #include <glm/gtc/type_ptr.hpp>
 
 namespace Hazel
 {
-
-static GLenum ShaderTypeFromString(const std::string& type)
+namespace
 {
-    if (type == "vertex")
-        return GL_VERTEX_SHADER;
-    if (type == "fragment" || type == "pixel")
-        return GL_FRAGMENT_SHADER;
+struct PendingProgram
+{
+    GLuint Program = glCreateProgram();
+    GLuint Vertex = glCreateShader(GL_VERTEX_SHADER);
+    GLuint Fragment = glCreateShader(GL_FRAGMENT_SHADER);
 
-    HZ_CORE_ASSERT(false, "Unknown shader type!");
-    return 0;
+    PendingProgram() = default;
+    PendingProgram(const PendingProgram&) = delete;
+    PendingProgram& operator=(const PendingProgram&) = delete;
+
+    ~PendingProgram()
+    {
+        if (Program)
+            glDeleteProgram(Program);
+        if (Vertex)
+            glDeleteShader(Vertex);
+        if (Fragment)
+            glDeleteShader(Fragment);
+    }
+};
+
+void CheckStatus(GLuint object, GLenum status, const std::string& message)
+{
+    const auto getStatus = status == GL_COMPILE_STATUS ? glGetShaderiv : glGetProgramiv;
+    const auto getLog = status == GL_COMPILE_STATUS ? glGetShaderInfoLog : glGetProgramInfoLog;
+    GLint success = GL_FALSE;
+    getStatus(object, status, &success);
+    if (success == GL_TRUE)
+        return;
+
+    GLint length = 0;
+    getStatus(object, GL_INFO_LOG_LENGTH, &length);
+    if (length <= 1)
+        throw std::runtime_error(message);
+
+    std::string log(length, '\0');
+    GLsizei written = 0;
+    getLog(object, length, &written, log.data());
+    log.resize(written);
+    throw std::runtime_error(message + ": " + log);
 }
 
-OpenGLShader::OpenGLShader(const std::string& filepath)
+void CompileStage(GLuint shader, const std::string& source, const std::string& name)
 {
-    std::string source = ReadFile(filepath);
-    auto shaderSources = PreProcess(source);
-    Compile(shaderSources);
+    const GLchar* code = source.c_str();
+    glShaderSource(shader, 1, &code, nullptr);
+    glCompileShader(shader);
+    CheckStatus(shader, GL_COMPILE_STATUS, name + " compilation failed");
+}
+} // namespace
 
-    // Extract name from filepath
-    size_t lastSlash = filepath.find_last_of("/\\");
-    lastSlash = lastSlash == std::string::npos ? 0 : lastSlash + 1;
-    size_t lastDot = filepath.rfind('.');
-    m_Name = filepath.substr(lastSlash, lastDot - lastSlash);
+OpenGLShader::OpenGLShader(const std::string& filepath) : m_Name(std::filesystem::path(filepath).stem().string())
+{
+    const auto source = ShaderSource::ReadFile(filepath);
+    Compile(source.Vertex, source.Fragment);
 }
 
 OpenGLShader::OpenGLShader(const std::string& name, const std::string& vertexSource, const std::string& fragmentSource)
     : m_Name(name)
 {
-    std::unordered_map<GLenum, std::string> shaderSources;
-    shaderSources[GL_VERTEX_SHADER] = vertexSource;
-    shaderSources[GL_FRAGMENT_SHADER] = fragmentSource;
-    Compile(shaderSources);
+    Compile(vertexSource, fragmentSource);
 }
 
 OpenGLShader::~OpenGLShader()
 {
-    glDeleteProgram(m_RendererID);
+    if (m_RendererID)
+        glDeleteProgram(m_RendererID);
 }
 
-std::string OpenGLShader::ReadFile(const std::string& filepath)
+void OpenGLShader::Compile(const std::string& vertexSource, const std::string& fragmentSource)
 {
-    std::string result;
-    const auto resolvedPath = FileSystem::ResolvePath(filepath);
-    std::ifstream in(resolvedPath, std::ios::in | std::ios::binary);
-    if (in)
-    {
-        in.seekg(0, std::ios::end);
-        result.resize(in.tellg());
-        in.seekg(0, std::ios::beg);
-        in.read(&result[0], result.size());
-        in.close();
-    }
-    else
-    {
-        if (resolvedPath != filepath)
-            HZ_CORE_ERROR("Could not open file '{0}' (resolved to '{1}')", filepath, resolvedPath.string());
-        else
-            HZ_CORE_ERROR("Could not open file '{0}'", filepath);
-    }
+    PendingProgram pending;
+    if (!pending.Program || !pending.Vertex || !pending.Fragment)
+        throw std::runtime_error(m_Name + ": could not create OpenGL shader objects");
 
-    return result;
-}
+    CompileStage(pending.Vertex, vertexSource, m_Name + ": vertex shader");
+    CompileStage(pending.Fragment, fragmentSource, m_Name + ": fragment shader");
+    glAttachShader(pending.Program, pending.Vertex);
+    glAttachShader(pending.Program, pending.Fragment);
+    glLinkProgram(pending.Program);
+    CheckStatus(pending.Program, GL_LINK_STATUS, m_Name + ": shader link failed");
 
-std::unordered_map<GLenum, std::string> OpenGLShader::PreProcess(const std::string& source)
-{
-    std::unordered_map<GLenum, std::string> shaderSources;
-
-    const char* typeToken = "#type";
-    size_t typeTokenLength = strlen(typeToken);
-    size_t pos = source.find(typeToken, 0);
-    while (pos != std::string::npos)
-    {
-        size_t eol = source.find_first_of("\r\n", pos);
-        HZ_CORE_ASSERT(eol != std::string::npos, "Syntax error");
-        size_t begin = pos + typeTokenLength + 1;
-        std::string type = source.substr(begin, eol - begin);
-        HZ_CORE_ASSERT(ShaderTypeFromString(type), "Invalid shader type specified");
-
-        size_t nextLinePos = source.find_first_not_of("\r\n", eol);
-        pos = source.find(typeToken, nextLinePos);
-        shaderSources[ShaderTypeFromString(type)] =
-            source.substr(nextLinePos, pos - (nextLinePos == std::string::npos ? source.size() - 1 : nextLinePos));
-    }
-
-    return shaderSources;
-}
-
-void OpenGLShader::Compile(const std::unordered_map<GLenum, std::string>& shaderSources)
-{
-    GLuint program = glCreateProgram();
-    HZ_CORE_ASSERT(shaderSources.size() <= 2, "We only support 2 shaders for now (Vertex and Fragment)");
-    std::array<GLenum, 2> glShaderIDs;
-    int glShaderIDIndex = 0;
-
-    for (auto& kv : shaderSources)
-    {
-        GLenum type = kv.first;
-        const std::string& source = kv.second;
-
-        GLuint shader = glCreateShader(type);
-
-        const GLchar* sourceCStr = source.c_str();
-        glShaderSource(shader, 1, &sourceCStr, 0);
-
-        // Compile the shader
-        glCompileShader(shader);
-
-        GLint isCompiled = 0;
-        glGetShaderiv(shader, GL_COMPILE_STATUS, &isCompiled);
-        if (isCompiled == GL_FALSE)
-        {
-            GLint maxLength = 0;
-            glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &maxLength);
-
-            // The maxLength includes the NULL character
-            std::vector<GLchar> infoLog(maxLength);
-            glGetShaderInfoLog(shader, maxLength, &maxLength, &infoLog[0]);
-
-            // We don't need the shader anymore.
-            glDeleteShader(shader);
-
-            HZ_CORE_ERROR("{0}", infoLog.data());
-            HZ_CORE_ASSERT(false, "Shader compilation failure!");
-            break;
-        }
-
-        glAttachShader(program, shader);
-        glShaderIDs[glShaderIDIndex++] = shader;
-    }
-
-    // Link our program
-    glLinkProgram(program);
-
-    // Note the different functions here: glGetProgram* instead of glGetShader*.
-    GLint isLinked = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &isLinked);
-    if (isLinked == GL_FALSE)
-    {
-        GLint maxLength = 0;
-        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &maxLength);
-
-        // The maxLength includes the NULL character
-        std::vector<GLchar> infoLog(maxLength);
-        glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
-
-        // We don't need the program anymore.
-        glDeleteProgram(program);
-        // Don't leak shaders either.
-        for (auto id : glShaderIDs)
-        {
-            glDeleteShader(id);
-        }
-
-        HZ_CORE_ERROR("{0}", infoLog.data());
-        HZ_CORE_ASSERT(false, "Shader linking failure!");
-        return;
-    }
-
-    // Always detach shaders after a successful link.
-    for (auto id : glShaderIDs)
-    {
-        glDetachShader(program, id);
-    }
-
-    m_RendererID = program;
+    glDetachShader(pending.Program, pending.Vertex);
+    glDetachShader(pending.Program, pending.Fragment);
+    m_RendererID = std::exchange(pending.Program, 0);
 }
 
 void OpenGLShader::Bind() const

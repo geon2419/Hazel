@@ -1,14 +1,11 @@
 #pragma once
 
+#include "Hazel/Core/Core.h"
 #include "Hazel/Renderer/Shader.h"
 
-#include <unordered_map>
 #include <cstdint>
 #include <string>
 #include <glm/glm.hpp>
-
-// TODO: Remove this once glad is included in the precompiled header
-typedef unsigned int GLenum;
 
 namespace Hazel
 {
@@ -18,7 +15,9 @@ class OpenGLShader : public Shader
 public:
     OpenGLShader(const std::string& filepath);
     OpenGLShader(const std::string& name, const std::string& vertexSource, const std::string& fragmentSource);
-    virtual ~OpenGLShader();
+    ~OpenGLShader() override;
+    OpenGLShader(const OpenGLShader&) = delete;
+    OpenGLShader& operator=(const OpenGLShader&) = delete;
 
     virtual void Bind() const override;
     virtual void Unbind() const override;
@@ -39,12 +38,10 @@ public:
     void UploadUniformMat4(const std::string& name, const glm::mat4& matrix);
 
 private:
-    std::string ReadFile(const std::string& filepath);
-    std::unordered_map<GLenum, std::string> PreProcess(const std::string& source);
-    void Compile(const std::unordered_map<GLenum, std::string>& shaderSources);
+    void Compile(const std::string& vertexSource, const std::string& fragmentSource);
 
 private:
-    uint32_t m_RendererID;
+    uint32_t m_RendererID = 0;
     std::string m_Name;
 };
 } // namespace Hazel
