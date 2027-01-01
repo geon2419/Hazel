@@ -1,10 +1,10 @@
 [CmdletBinding()]
 param(
     [ValidateSet("format", "warnings", "all")]
-    [string]$Mode = "all",
+    [string]$Mode = "format",
 
     [ValidateSet("advisory", "blocking")]
-    [string]$Enforcement = "advisory",
+    [string]$Enforcement = "blocking",
 
     [switch]$Fix
 )

@@ -27,7 +27,7 @@ check_tools() {
     ./tools/setup-premake.sh
     xcodebuild -version
     xcrun --sdk macosx --find clang++
-    clang-format --version
+    ./tools/format-version.sh
 }
 
 check_dependencies() {
@@ -67,6 +67,7 @@ generate() {
         ln -s ../../tools/local-xcode.lua "$entry"
     fi
     [[ "$(readlink "$entry")" == ../../tools/local-xcode.lua ]] || fail "Unexpected $entry."
+    [[ ! -L "$OUT/compile_commands.json" ]] || fail "Will not write compile commands through a symlink."
     for file in "$OUT"/*.xcodeproj{,/project.pbxproj} "$OUT"/Hazel.xcworkspace{,/contents.xcworkspacedata}; do
         [[ ! -L "$file" ]] || fail "Will not generate through symlink: $file"
     done
