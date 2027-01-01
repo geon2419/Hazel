@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
-premake5 xcode4
+exec "$(dirname "$0")/tools/generate.sh" "$@"

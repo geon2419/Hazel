@@ -24,8 +24,7 @@ check_tools() {
     [[ "$(uname -sm)" == "Darwin arm64" ]] || fail "Expected macOS arm64."
     echo "Bash $BASH_VERSION"
     git --version
-    # Premake loads the current project's dependencies even for --version.
-    (cd tools && premake5 --version)
+    ./tools/setup-premake.sh
     xcodebuild -version
     xcrun --sdk macosx --find clang++
     clang-format --version
@@ -59,7 +58,8 @@ parse_config() {
 }
 
 generate() {
-    local entry="$OUT/premake5.lua" file
+    local entry="$OUT/premake5.lua" file premake
+    premake="$(./tools/setup-premake.sh --path)"
     [[ ! -L build && ! -L "$OUT" ]] || fail "Expected a real build/local-macos directory."
     mkdir -p "$OUT"
     if [[ ! -L "$entry" ]]; then
@@ -70,7 +70,7 @@ generate() {
     for file in "$OUT"/*.xcodeproj{,/project.pbxproj} "$OUT"/Hazel.xcworkspace{,/contents.xcworkspacedata}; do
         [[ ! -L "$file" ]] || fail "Will not generate through symlink: $file"
     done
-    (cd "$OUT" && "$ROOT/GenerateProjects.sh")
+    (cd "$OUT" && "$premake" "${1:-xcode4}")
 }
 
 build_target() {
