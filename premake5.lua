@@ -40,9 +40,32 @@ filter "system:macosx"
 
 filter {}
 
-include "Hazel/vendor/GLFW"
+local function VendorLibrary(name)
+	project(name)
+		location("build/projects/" .. name)
+		kind "StaticLib"
+		staticruntime "on"
+		targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+		objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+
+	filter "system:windows"
+		systemversion "latest"
+
+	filter "configurations:Debug"
+		runtime "Debug"
+		symbols "on"
+
+	filter "configurations:Release or Dist"
+		runtime "Release"
+		optimize "on"
+
+	filter {}
+	include("build-scripts/" .. name .. ".lua")
+end
+
+VendorLibrary("GLFW")
 include "Hazel/vendor/Glad"
-include "Hazel/vendor/imgui"
+VendorLibrary("ImGui")
 
 -- The compilation database only supports targets that compile source files.
 if _ACTION ~= "compilecommands" then

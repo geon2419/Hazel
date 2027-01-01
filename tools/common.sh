@@ -44,8 +44,8 @@ check_dependencies() {
             fail "$path does not match $expected. Check git submodule status."
     done
 
-    for file in GLFW/{include/GLFW/glfw3.h,premake5.lua} glm/glm/glm.hpp \
-        imgui/{imgui.h,premake5.lua} spdlog/include/spdlog/spdlog.h \
+    for file in GLFW/{include/GLFW/glfw3.h,src/context.c} glm/glm/glm.hpp \
+        imgui/{imgui.h,imgui.cpp,imgui_demo.cpp,backends/imgui_impl_{glfw,opengl3}.cpp} spdlog/include/spdlog/spdlog.h \
         Glad/{include/glad/glad.h,include/KHR/khrplatform.h,src/glad.c,premake5.lua} \
         Catch2/catch_amalgamated.{hpp,cpp} stb_image/stb_image.{h,cpp}; do
         [[ -s "Hazel/vendor/$file" ]] || fail "Missing Hazel/vendor/$file. Check your checkout and run ./tools/setup.sh."

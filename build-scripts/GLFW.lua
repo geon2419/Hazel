@@ -1,0 +1,34 @@
+local glfw = path.getabsolute("../Hazel/vendor/GLFW", _SCRIPT_DIR)
+local src = glfw .. "/src/"
+
+project "GLFW"
+    language "C"
+    files
+    {
+        glfw .. "/include/GLFW/glfw3.h", glfw .. "/include/GLFW/glfw3native.h",
+        src .. "context.c", src .. "init.c", src .. "input.c", src .. "monitor.c",
+        src .. "platform.c", src .. "vulkan.c", src .. "window.c",
+        src .. "egl_context.c", src .. "osmesa_context.c",
+        src .. "null_init.c", src .. "null_monitor.c", src .. "null_window.c", src .. "null_joystick.c"
+    }
+
+    filter "system:macosx"
+        defines { "_GLFW_COCOA" }
+        files
+        {
+            src .. "cocoa_init.m", src .. "cocoa_joystick.m", src .. "cocoa_monitor.m",
+            src .. "cocoa_window.m", src .. "cocoa_time.c", src .. "nsgl_context.m",
+            src .. "posix_module.c", src .. "posix_thread.c"
+        }
+
+    filter "system:windows"
+        defines { "_GLFW_WIN32", "_CRT_SECURE_NO_WARNINGS" }
+        buildoptions { "/utf-8" }
+        files
+        {
+            src .. "win32_init.c", src .. "win32_joystick.c", src .. "win32_monitor.c",
+            src .. "win32_window.c", src .. "win32_module.c", src .. "win32_time.c",
+            src .. "win32_thread.c", src .. "wgl_context.c"
+        }
+
+    filter {}
