@@ -4,9 +4,7 @@
 
 ### Common Setup
 
-1. 저장소 클론 후 Root 경로로 이동합니다.
-2. 서브모듈을 초기화합니다: `git submodule update --init --recursive`
-3. pre-commit 훅 경로를 설정합니다: `git config core.hooksPath .githooks`
+저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
 
 ### Windows Setup/Build (x64)
 
@@ -40,18 +38,46 @@ Windows에 로그인한 사용자가 Mac의 `~/Downloads`를 `Z:\Downloads`로 �
 매번 새로 빌드하며 `Sandbox.exe`와 `Hazel-Test.exe`의 아키텍처를 확인합니다. Sandbox는 실행하지 않습니다.
 기본적으로 임시 사본과 빌드 결과를 삭제합니다. 실행 파일이 필요하면 `--keep`을 지정하고 출력된 Windows 경로를 확인하세요.
 
-### macOS Setup/Build (arm64, dev scope)
+### macOS 로컬 빌드와 테스트 (Apple Silicon)
 
-1. Xcode 및 Command Line Tools를 설치합니다.
-2. `premake5`를 설치합니다.
-3. Xcode 프로젝트를 생성합니다: `./GenerateProjects.sh` (또는 `premake5 xcode4`)
-4. 테스트를 빌드합니다:
-`xcodebuild -workspace Hazel.xcworkspace -scheme Hazel-Test -configuration Debug -derivedDataPath build/xcode build`
-5. 샌드박스를 빌드합니다:
-`xcodebuild -workspace Hazel.xcworkspace -scheme Sandbox -configuration Debug -derivedDataPath build/xcode build`
-6. 실행 파일:
-`./bin/Debug-macosx-AARCH64/Hazel-Test/Hazel-Test`
-`./bin/Debug-macosx-AARCH64/Sandbox/Sandbox`
+Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니다. 터미널에서 Git, `xcodebuild`, `xcrun`, `premake5`, `clang-format`을 실행할 수 있어야 합니다. macOS 기본 Bash 3.2와 Premake 5.0.0에서 확인했습니다.
+
+처음 한 번 `./tools/setup.sh`를 실행합니다. 도구 버전을 출력하고 누락된 서브모듈만 내려받은 뒤 커밋과 필수 파일을 확인합니다. 도구를 설치하거나 Git 훅 설정을 바꾸지 않습니다.
+
+이후 전체 검증은 다음 한 줄로 실행합니다.
+
+```bash
+./tools/check.sh
+```
+
+환경과 포맷을 확인하고 Xcode 프로젝트를 생성합니다. Debug와 Release 각각에서 Hazel-Test와 Sandbox를 빌드하고 Catch2 테스트를 실행합니다. 테스트가 하나도 없거나 어느 단계든 실패하면 오류로 종료합니다. Sandbox 창은 열지 않습니다.
+
+#### 필요한 단계만 실행하기
+
+```bash
+./tools/format.sh            # 검사만 수행 (--check와 동일)
+./tools/format.sh --fix      # 소스 포맷 수정
+./tools/generate.sh          # Xcode 프로젝트만 생성
+./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
+./tools/test.sh Debug        # Hazel-Test 빌드 후 테스트
+```
+
+`build.sh`와 `test.sh`는 프로젝트 생성부터 시작하므로 따로 `generate.sh`를 실행할 필요가 없습니다. 두 명령 모두 `Debug` 대신 `Release`를 지정할 수 있습니다. 각 명령의 인자는 `--help`로 확인합니다.
+
+생성 스크립트는 기존 `GenerateProjects.sh`를 별도 디렉터리에서 실행합니다. 루트에서 직접 실행하면 서브모듈이 추적하는 `ImGui.xcodeproj`를 덮어쓸 수 있으므로 Xcode에서는 `build/local-macos/Hazel.xcworkspace`를 엽니다.
+
+실행 파일은 아래 경로에 있습니다. Sandbox가 `Sandbox/assets`를 찾을 수 있도록 저장소 루트에서 실행합니다.
+
+```bash
+./build/local-macos/bin/Debug-macosx-AARCH64/Hazel-Test/Hazel-Test
+./build/local-macos/bin/Debug-macosx-AARCH64/Sandbox/Sandbox
+```
+
+#### 검증에 실패하면
+
+- 도구를 찾지 못하면 `PATH`와 `xcode-select -p`가 가리키는 Xcode 경로를 확인합니다.
+- 서브모듈이 없으면 `./tools/setup.sh`를 실행합니다. 커밋이 다르면 자동으로 변경하지 않으므로 `git submodule status`와 해당 모듈의 로컬 변경을 먼저 확인합니다.
+- 포맷 오류는 `./tools/format.sh --fix`로 고친 뒤 `git diff`로 검토합니다. 빌드나 테스트 오류는 실패한 구성으로 개별 명령을 다시 실행해 확인합니다.
 
 ### Lint
 
