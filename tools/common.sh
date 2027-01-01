@@ -3,7 +3,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
-OUT="$ROOT/build/local-macos"
+case "$(uname -sm)" in
+    "Linux x86_64") platform=linux-x64; suffix=linux-x86_64; generator=gmake ;;
+    "Linux aarch64") platform=linux-arm64; suffix=linux-AARCH64; generator=gmake ;;
+    "Darwin arm64") platform=macos-arm64; suffix=macosx-AARCH64; generator=xcode4 ;;
+    *) platform=unsupported; suffix=unknown; generator=xcode4 ;;
+esac
+OUT="$ROOT/build/local-${platform%%-*}"
 
 fail() {
     echo "Hazel: $*" >&2
@@ -21,13 +27,21 @@ no_args() {
 }
 
 check_tools() {
-    [[ "$(uname -sm)" == "Darwin arm64" ]] || fail "Expected macOS arm64."
+    [[ "$platform" != unsupported ]] || fail "Expected macOS arm64 or Linux x86_64/aarch64."
     echo "Bash $BASH_VERSION"
     git --version
     ./tools/setup-premake.sh
-    xcodebuild -version
-    xcrun --sdk macosx --find clang++
-    ./tools/format-version.sh
+    if [[ "$generator" == gmake ]]; then
+        make --version
+        gcc --version
+        g++ --version
+        pkg-config --print-errors --exists x11 xrandr xinerama xcursor xi xext gl ||
+            fail "Install the Ubuntu development packages listed in README.md."
+    else
+        xcodebuild -version
+        xcrun --sdk macosx --find clang++
+        ./tools/format-version.sh
+    fi
 }
 
 check_dependencies() {
@@ -67,7 +81,7 @@ parse_config() {
 generate() {
     local entry="$OUT/premake5.lua" file premake
     premake="$(./tools/setup-premake.sh --path)"
-    [[ ! -L build && ! -L "$OUT" ]] || fail "Expected a real build/local-macos directory."
+    [[ ! -L build && ! -L "$OUT" ]] || fail "Expected a real $OUT directory."
     mkdir -p "$OUT"
     if [[ ! -L "$entry" ]]; then
         [[ ! -e "$entry" ]] || fail "Unexpected $entry."
@@ -75,18 +89,29 @@ generate() {
     fi
     [[ "$(readlink "$entry")" == ../../tools/local-xcode.lua ]] || fail "Unexpected $entry."
     [[ ! -L "$OUT/compile_commands.json" ]] || fail "Will not write compile commands through a symlink."
-    for file in "$OUT"/*.xcodeproj{,/project.pbxproj} "$OUT"/Hazel.xcworkspace{,/contents.xcworkspacedata}; do
+    for file in "$OUT"/Makefile "$OUT"/*.make "$OUT"/*.xcodeproj{,/project.pbxproj} \
+        "$OUT"/Hazel.xcworkspace{,/contents.xcworkspacedata}; do
         [[ ! -L "$file" ]] || fail "Will not generate through symlink: $file"
     done
-    (cd "$OUT" && "$premake" "${1:-xcode4}")
+    if [[ "$generator" == gmake ]]; then
+        (cd "$OUT" && "$premake" --cc=gcc "${1:-$generator}")
+    else
+        (cd "$OUT" && "$premake" "${1:-$generator}")
+    fi
 }
 
 build_target() {
     local config="$1" scheme="$2"
     echo "Building $scheme ($config)"
-    xcodebuild -quiet -workspace "$OUT/Hazel.xcworkspace" -scheme "$scheme" \
-        -configuration "$config" -derivedDataPath "$OUT/xcode" build
-    [[ -x "$OUT/bin/$config-macosx-AARCH64/$scheme/$scheme" ]] || fail "Missing $scheme executable."
+    if [[ "$generator" == gmake ]]; then
+        local jobs="${HAZEL_JOBS:-2}"
+        [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || fail "HAZEL_JOBS must be a positive integer."
+        make -C "$OUT" -j"$jobs" config="$(tr '[:upper:]' '[:lower:]' <<< "$config")" "$scheme"
+    else
+        xcodebuild -quiet -workspace "$OUT/Hazel.xcworkspace" -scheme "$scheme" \
+            -configuration "$config" -derivedDataPath "$OUT/xcode" build
+    fi
+    [[ -x "$OUT/bin/$config-$suffix/$scheme/$scheme" ]] || fail "Missing $scheme executable."
 }
 
 build_all() {
@@ -96,7 +121,8 @@ build_all() {
 
 run_tests() {
     local result
-    result="$("$1" --colour-mode none)" || { echo "$result" >&2; return 1; }
+    # Run outside the repository root to exercise executable-relative asset lookup.
+    result="$(cd "$OUT" && "$1" --colour-mode none)" || { echo "$result" >&2; return 1; }
     echo "$result"
     # Require both a successful exit and a non-empty Catch2 console summary.
     grep -Eq '^All tests passed \([1-9][0-9]* assertions? in [1-9][0-9]* test cases?\)$' <<< "$result" ||
