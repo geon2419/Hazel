@@ -1,5 +1,5 @@
 -- Loaded as build/local-macos/premake5.lua for Xcode and compilecommands.
--- Keep generated projects away from the tracked ImGui.xcodeproj.
+-- Keep generated projects and binaries together, outside the submodules.
 local out = _WORKING_DIR
 local root = path.getabsolute("../..", out)
 include(root)

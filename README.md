@@ -6,6 +6,17 @@
 
 저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
 
+### GLFW와 Dear ImGui
+
+엔진의 빌드 설정은 `build-scripts/GLFW.lua`와 `build-scripts/ImGui.lua`에서 관리합니다. 서브모듈 안에 Premake 파일이나 IDE 프로젝트를 만들 필요가 없습니다. 버전은 다음 공식 저장소의 커밋으로 고정합니다.
+
+- [GLFW 3.5.1](https://github.com/glfw/glfw/tree/d9d6f0f1f967807ffade6598ea9a631ebaf37a56): `d9d6f0f1f967807ffade6598ea9a631ebaf37a56`
+- [Dear ImGui v1.93.0-docking](https://github.com/ocornut/imgui/tree/b916186e66aa3c02b72c6ca17455516512ed8049): `b916186e66aa3c02b72c6ca17455516512ed8049`
+
+기존 포크를 사용하던 작업 폴더라면 먼저 `git submodule foreach --recursive 'git status --short'`로 로컬 변경을 확인합니다. 변경이 있거나 다른 작업 트리와 설정을 공유한다면 기존 폴더를 그대로 두고 새 폴더에 `git clone --recurse-submodules <저장소 URL>`로 복제하는 편이 안전합니다. macOS의 `setup.sh`는 누락된 두 모듈만 현재 `.gitmodules`의 URL로 초기화하며, 이미 체크아웃한 커밋이 다르면 자동으로 전환하지 않습니다.
+
+ImGui 타깃에서 데모와 GLFW, OpenGL3 백엔드를 각각 한 번만 빌드합니다. 창 크기와 Retina 프레임버퍼 배율은 GLFW 백엔드가 매 프레임 계산합니다. ImGui는 모니터별로 글꼴과 분리된 창의 배율을 조정하고, 스타일의 여백은 시작할 때 한 번만 조정합니다.
+
 ### C++ 표준과 컴파일러 경고
 
 Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
@@ -67,7 +78,7 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 
 `build.sh`와 `test.sh`는 프로젝트 생성부터 시작하므로 따로 `generate.sh`를 실행할 필요가 없습니다. 두 명령 모두 `Debug` 대신 `Release`를 지정할 수 있습니다. 각 명령의 인자는 `--help`로 확인합니다.
 
-`./GenerateProjects.sh`와 `./tools/generate.sh`는 모두 `build/local-macos`에서 프로젝트를 생성합니다. Xcode에서는 `build/local-macos/Hazel.xcworkspace`를 엽니다. 루트에서 `premake5 xcode4`를 직접 실행하면 서브모듈이 추적하는 `ImGui.xcodeproj`를 덮어쓸 수 있습니다.
+`./GenerateProjects.sh`와 `./tools/generate.sh`는 모두 `build/local-macos`에서 프로젝트를 생성합니다. Xcode에서는 `build/local-macos/Hazel.xcworkspace`를 엽니다.
 
 실행 파일은 아래 경로에 있습니다. Sandbox가 `Sandbox/assets`를 찾을 수 있도록 저장소 루트에서 실행합니다.
 
