@@ -1,7 +1,7 @@
 #include "hzpch.h"
 #include "OpenGLRendererAPI.h"
 
-#include <glad/glad.h>
+#include <glad/gl.h>
 #include <glm/vec4.hpp>
 
 namespace Hazel
