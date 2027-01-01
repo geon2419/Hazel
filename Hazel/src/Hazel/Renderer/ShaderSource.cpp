@@ -18,7 +18,11 @@ static ShaderSource ParseStages(std::istream& input, const std::string& name)
     {
         if (!line.empty() && line.back() == '\r')
             line.pop_back();
+#if defined(__cpp_lib_string_contains)
+        if (line.contains('\0'))
+#else
         if (line.find('\0') != std::string::npos)
+#endif
             throw std::runtime_error(name + ": unexpected null byte");
 
         const auto first = line.find_first_not_of(" \t");
