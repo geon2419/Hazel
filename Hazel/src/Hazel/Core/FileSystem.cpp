@@ -55,6 +55,10 @@ static fs::path GetExecutableDirectory()
     }
 
     return fs::path(buffer.data(), buffer.data() + length).parent_path().lexically_normal();
+#elif defined(HZ_PLATFORM_LINUX)
+    std::error_code ec;
+    const auto executable = fs::read_symlink("/proc/self/exe", ec);
+    return ec ? fs::path{} : executable.parent_path();
 #else
     return {};
 #endif
@@ -97,6 +101,10 @@ static std::vector<fs::path> BuildCandidates(const fs::path& path)
 
         if (!workspaceRoot.empty())
             AddCandidate(candidates, workspaceRoot / "Sandbox" / path);
+
+        // Local builds put bin/ under build/local-<platform>, not the repository root.
+        if (workspaceRoot.parent_path().filename() == "build")
+            AddCandidate(candidates, workspaceRoot.parent_path().parent_path() / "Sandbox" / path);
     }
 
     return candidates;

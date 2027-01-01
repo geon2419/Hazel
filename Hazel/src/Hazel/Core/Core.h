@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#if defined(HZ_PLATFORM_MACOS)
+#if defined(HZ_PLATFORM_MACOS) || defined(HZ_PLATFORM_LINUX)
 #include <csignal>
 #endif
 
@@ -16,13 +16,13 @@
 #else
 #define HAZEL_API
 #endif
-#elif defined(HZ_PLATFORM_MACOS)
+#elif defined(HZ_PLATFORM_MACOS) || defined(HZ_PLATFORM_LINUX)
 #define HAZEL_API
 #endif
 
 #if defined(HZ_PLATFORM_WINDOWS)
 #define HZ_DEBUGBREAK() __debugbreak()
-#elif defined(HZ_PLATFORM_MACOS)
+#elif defined(HZ_PLATFORM_MACOS) || defined(HZ_PLATFORM_LINUX)
 #define HZ_DEBUGBREAK() raise(SIGTRAP)
 #else
 #define HZ_DEBUGBREAK()
