@@ -15,7 +15,7 @@ while (( $# )); do
     esac
 done
 
-status_context="local/macos-arm64"
+status_context="local/$platform"
 status_sha=""
 status_reported=0
 status_pending_sent=0
@@ -37,7 +37,7 @@ if (( report_status )); then
     ./tools/report-status.sh --verify-only --sha "$status_sha" --context "$status_context"
     trap report_on_exit EXIT
     ./tools/report-status.sh --sha "$status_sha" --context "$status_context" \
-        --state pending --description "Running macOS arm64 Debug & Release checks..."
+        --state pending --description "Running $platform Debug & Release checks..."
     status_pending_sent=1
 fi
 
@@ -48,7 +48,7 @@ generate
 summary=""
 for config in Debug Release; do
     build_all "$config"
-    test_out="$(run_tests "$OUT/bin/$config-macosx-AARCH64/Hazel-Test/Hazel-Test")"
+    test_out="$(run_tests "$OUT/bin/$config-$suffix/Hazel-Test/Hazel-Test")"
     printf '%s\n' "$test_out"
     line="$(grep -E '^All tests passed \(' <<< "$test_out" | tail -n 1 || true)"
     if [[ -n "$line" ]]; then

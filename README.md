@@ -4,7 +4,7 @@
 
 ### Common Setup
 
-저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
+저장소를 클론한 뒤 루트 디렉터리로 이동합니다. macOS와 Ubuntu에서는 아래의 `./tools/setup.sh`로, Windows에서는 `git submodule update --init --recursive`로 서브모듈을 준비합니다.
 
 ### GLFW와 Dear ImGui
 
@@ -13,15 +13,15 @@
 - [GLFW 3.5.1](https://github.com/glfw/glfw/tree/d9d6f0f1f967807ffade6598ea9a631ebaf37a56): `d9d6f0f1f967807ffade6598ea9a631ebaf37a56`
 - [Dear ImGui v1.93.0-docking](https://github.com/ocornut/imgui/tree/b916186e66aa3c02b72c6ca17455516512ed8049): `b916186e66aa3c02b72c6ca17455516512ed8049`
 
-기존 포크를 사용하던 작업 폴더라면 먼저 `git submodule foreach --recursive 'git status --short'`로 로컬 변경을 확인합니다. 변경이 있거나 다른 작업 트리와 설정을 공유한다면 기존 폴더를 그대로 두고 새 폴더에 `git clone --recurse-submodules <저장소 URL>`로 복제하는 편이 안전합니다. macOS의 `setup.sh`는 누락된 두 모듈만 현재 `.gitmodules`의 URL로 초기화하며, 이미 체크아웃한 커밋이 다르면 자동으로 전환하지 않습니다.
+기존 포크를 사용하던 작업 폴더라면 먼저 `git submodule foreach --recursive 'git status --short'`로 로컬 변경을 확인합니다. 변경이 있거나 다른 작업 트리와 설정을 공유한다면 기존 폴더를 그대로 두고 새 폴더에 `git clone --recurse-submodules <저장소 URL>`로 복제하는 편이 안전합니다. macOS와 Ubuntu의 `setup.sh`는 누락된 두 모듈만 현재 `.gitmodules`의 URL로 초기화하며, 이미 체크아웃한 커밋이 다르면 자동으로 전환하지 않습니다.
 
 ImGui 타깃에서 데모와 GLFW, OpenGL3 백엔드를 각각 한 번만 빌드합니다. 창 크기와 Retina 프레임버퍼 배율은 GLFW 백엔드가 매 프레임 계산합니다. ImGui는 모니터별로 글꼴과 분리된 창의 배율을 조정하고, 스타일의 여백은 시작할 때 한 번만 조정합니다.
 
 ### C++ 표준과 컴파일러 경고
 
-Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
+Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 Apple Clang을, Ubuntu에서는 GCC를, Windows에서는 Visual Studio 2022 또는 2026의 MSVC를 사용합니다.
 
-- Apple Clang: `-Wall -Wextra -Wpedantic`
+- Apple Clang, GCC: `-Wall -Wextra -Wpedantic`
 - MSVC: `/W4 /permissive- /Zc:__cplusplus`
 
 세 타깃의 외부 헤더는 시스템 헤더 경로로 구분합니다. GLFW, Glad, ImGui는 자체 빌드 설정을 유지하며, 프로젝트 전체에 `-Werror`나 `/WX`를 적용하지 않습니다.
@@ -31,11 +31,39 @@ Hazel, Sandbox, Hazel-Test는 C++20을 사용합니다. macOS에서는 Xcode의 
 로컬 생성 스크립트는 Premake 5.0.0만 사용합니다. `PATH`에 이 버전이 있으면 별도 다운로드가 필요 없습니다. 다른 버전을 사용 중이거나 Premake가 없다면 다음 중 해당하는 명령으로 [공식 배포본](https://github.com/premake/premake-core/releases/tag/v5.0.0)을 저장소 안에 내려받습니다.
 
 - macOS arm64: `./tools/setup-premake.sh --download`
+- Ubuntu x64 / arm64: 아래 Ubuntu 절차에 따라 빌드 도구 설치 후 `./tools/setup-premake.sh --download`
 - Windows x64 PowerShell: `.\tools\setup-premake.ps1 -Download`
 
 다운로드 시 압축 파일과 실행 파일의 SHA-256을 검사합니다. 이후에는 `build/premake/5.0.0/` 아래의 플랫폼별 캐시를 우선 사용하며 매번 실행 파일의 해시와 버전을 확인합니다. 캐시 검증에 실패하면 해당 파일을 확인하고 별도로 옮긴 뒤 다시 내려받습니다. 일반 빌드 명령은 Premake를 설치하거나 시스템 설정을 바꾸지 않습니다.
 
 프로젝트 설정은 `premake5.lua`에서 수정하고 IDE 파일은 다시 생성합니다. 생성된 솔루션, 프로젝트, `compile_commands.json`은 커밋하지 않습니다.
+
+### Ubuntu 24.04 LTS 빌드와 테스트 (x64 / arm64)
+
+저장소의 GLFW를 X11 백엔드로 빌드합니다. 시스템 GLFW는 설치하지 않아도 됩니다. Ubuntu x64에서는 Premake 배포본을 내려받고, arm64에서는 SHA-256을 확인한 동일 버전의 소스를 로컬에서 빌드한 뒤 캐시 검사용 해시를 기록합니다. `uuid-dev`는 arm64에서 Premake를 빌드할 때 필요합니다.
+
+```bash
+sudo apt update
+sudo apt install build-essential git curl ca-certificates pkg-config uuid-dev \
+    libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl-dev
+./tools/setup-premake.sh --download
+./tools/setup.sh
+./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
+./tools/test.sh Debug        # Hazel-Test 빌드 및 실행 (화면 불필요)
+```
+
+Release는 `Debug` 대신 `Release`를 지정합니다. 기본 병렬 작업 수는 2이며 `HAZEL_JOBS=4 ./tools/build.sh Release`처럼 조정할 수 있습니다. Makefile만 생성하려면 `./GenerateProjects.sh` 또는 `./tools/generate.sh gmake`를, 컴파일 데이터베이스는 `./tools/generate.sh compilecommands`를 사용합니다. 생성 결과는 `build/local-linux/`에 모입니다.
+
+Sandbox 실행에는 OpenGL 4.1 Core 이상과 X11 디스플레이가 필요합니다. Wayland 세션에서는 XWayland를 사용하며 네이티브 Wayland 백엔드는 빌드하지 않습니다. 데스크톱 터미널에서 아키텍처에 맞는 실행 파일을 선택합니다.
+
+```bash
+# x64
+./build/local-linux/bin/Debug-linux-x86_64/Sandbox/Sandbox
+# arm64
+./build/local-linux/bin/Debug-linux-AARCH64/Sandbox/Sandbox
+```
+
+포맷 검사까지 포함하려면 아래의 clang-format 버전을 준비한 뒤 `./tools/check.sh`를 실행합니다. Debug와 Release 모두에서 두 타깃을 빌드하고 테스트하며 Sandbox 창은 열지 않습니다.
 
 ### Windows 빌드와 테스트 (x64)
 
@@ -129,7 +157,7 @@ Windows 개발자 PowerShell에서는 `.\bin\Debug-windows-x86_64\Hazel-Test\Haz
 
 ### 포맷과 커밋 전 검사
 
-두 운영체제 모두 `tools/llvm-version.txt`에 지정한 clang-format **23.1.8**을 사용합니다. 별도 Python 가상환경을 활성화했다면 `python -m pip install clang-format==23.1.8`로 준비할 수 있습니다. `clang-format --version`이 다르면 `PATH`에서 먼저 찾는 실행 파일을 확인합니다.
+모든 운영체제에서 `tools/llvm-version.txt`에 지정한 clang-format **23.1.8**을 사용합니다. 별도 Python 가상환경을 활성화했다면 `python -m pip install clang-format==23.1.8`로 준비할 수 있습니다. `clang-format --version`이 다르면 `PATH`에서 먼저 찾는 실행 파일을 확인합니다.
 
 Windows에서는 `git --exec-path`를 기준으로 Git for Windows에 포함된 Git Bash를 찾아 실행합니다. Git 경로와 파일 내용을 PowerShell 문자열로 변환하지 않습니다. `.gitattributes`는 셸 스크립트와 커밋 전 훅의 줄바꿈을 LF로 유지합니다.
 
@@ -169,7 +197,7 @@ GitHub Actions 대신 로컬에서 검증한 결과를 커밋/PR의 체크 표�
 
 작업 트리와 서브모듈에 미커밋 변경이 있으면 전송을 거부합니다. `--report-status`는 원격에 푸시된 커밋 SHA에서 실행해야 하며, 커밋을 수정(amend·rebase)해 SHA가 바뀌면 다시 실행해야 합니다. Windows 스크립트는 `--test`를 함께 지정해야 상태를 전송합니다.
 
-`main` 브랜치 보호 규칙은 `ci/conventions`와 함께 위 세 가지 로컬 상태를 필수 검사로 요구합니다. 포맷 검사는 `tools/check.sh --report-status` 실행 시 함께 수행됩니다.
+`main` 브랜치 보호 규칙은 `ci/conventions`와 함께 위 세 가지 로컬 상태를 필수 검사로 요구합니다. Ubuntu의 `./tools/check.sh --report-status`는 별도의 선택적 상태인 `local/linux-x64` 또는 `local/linux-arm64`를 전송합니다. 포맷 검사는 `tools/check.sh --report-status` 실행 시 함께 수행됩니다.
 
 ## Reference
 
