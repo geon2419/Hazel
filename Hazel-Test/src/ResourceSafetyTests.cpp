@@ -1,6 +1,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "Hazel/Core/Application.h"
+#include "Hazel/Core/FileSystem.h"
 #include "Hazel/Core/Input.h"
 #include "Hazel/Events/ApplicationEvent.h"
 #include "Platform/OpenGL/OpenGLBuffer.h"
@@ -68,5 +69,22 @@ TEST_CASE("Dispatch accepts handlers with exclusive ownership", "[Event]")
     const auto handler = [value = std::make_unique<bool>(true)](WindowCloseEvent&) { return *value; };
     REQUIRE(dispatcher.Dispatch<WindowCloseEvent>(handler));
     REQUIRE(event.IsHandled());
+}
+TEST_CASE("Input queries reject calls without an active application", "[Input]")
+{
+    REQUIRE_THROWS_AS(static_cast<void>(Input::IsKeyPressed(65)), std::logic_error);
+    REQUIRE_THROWS_AS(static_cast<void>(Input::IsMouseButtonPressed(0)), std::logic_error);
+    REQUIRE_THROWS_AS(static_cast<void>(Input::GetMousePosition()), std::logic_error);
+    REQUIRE_THROWS_AS(static_cast<void>(Input::GetMouseX()), std::logic_error);
+    REQUIRE_THROWS_AS(static_cast<void>(Input::GetMouseY()), std::logic_error);
+}
+
+TEST_CASE("Unresolvable asset paths preserve the caller's original path", "[FileSystem]")
+{
+    const auto missing = std::filesystem::current_path() / "missing-hazel-directory" / ".." / "missing-hazel.asset";
+    REQUIRE(FileSystem::ResolvePath(missing) == missing);
+    REQUIRE(FileSystem::ResolvePath({}).empty());
+    const auto current = std::filesystem::current_path();
+    REQUIRE(FileSystem::ResolvePath(current) == current);
 }
 } // namespace Hazel

@@ -81,4 +81,16 @@ TEST_CASE("BufferLayout calculates element offsets and stride", "[Buffer]")
     REQUIRE(elements[3].Offset == 36);
     REQUIRE(elements[3].Size == 4);
 }
+TEST_CASE("Empty and packed layouts expose the correct byte boundaries", "[Buffer]")
+{
+    const BufferLayout empty;
+    REQUIRE(empty.begin() == empty.end());
+    REQUIRE(empty.GetStride() == 0);
+    const BufferLayout layout = {{ShaderDataType::Mat3, "transform"}, {ShaderDataType::Int2, "id", true}};
+    REQUIRE(layout.GetStride() == 44);
+    const auto& last = layout.GetElements().back();
+    REQUIRE(last.Offset == 36);
+    REQUIRE(last.Normalized);
+    REQUIRE(last.Offset + last.Size == layout.GetStride());
+}
 } // namespace Hazel

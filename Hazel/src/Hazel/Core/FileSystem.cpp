@@ -113,6 +113,9 @@ static std::vector<fs::path> BuildCandidates(const fs::path& path)
 
 std::filesystem::path FileSystem::ResolvePath(const std::filesystem::path& path)
 {
+    if (path.empty())
+        return {};
+
     for (const auto& candidate : BuildCandidates(path))
     {
         if (PathExists(candidate))

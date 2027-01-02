@@ -63,4 +63,18 @@ TEST_CASE("Camera ignores non-finite zoom and clamps finite zoom to the scroll m
     controller.SetZoomLevel(-1.0f);
     RequireProjection(controller, 1.0f, 0.25f);
 }
+TEST_CASE("Horizontal scrolling leaves zoom alone and vertical scrolling recovers from the minimum", "[Camera]")
+{
+    OrthographicCameraController controller(2.0f);
+    MouseScrolledEvent horizontal(10.0f, 0.0f);
+    MouseScrolledEvent in(0.0f, 100.0f);
+    MouseScrolledEvent out(0.0f, -2.0f);
+    controller.OnEvent(horizontal);
+    REQUIRE(controller.GetZoomLevel() == 1.0f);
+    controller.OnEvent(in);
+    REQUIRE(controller.GetZoomLevel() == 0.25f);
+    controller.OnEvent(out);
+    RequireProjection(controller, 2.0f, 0.75f);
+    REQUIRE_FALSE(out.IsHandled());
+}
 } // namespace Hazel
