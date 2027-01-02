@@ -3,13 +3,15 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 usage_check() {
-    echo "Usage: ./tools/check.sh [--report-status]"
+    echo "Usage: ./tools/check.sh [--report-status] [--smoke-test]"
 }
 
 report_status=0
+smoke_arg=""
 while (( $# )); do
     case "$1" in
         --report-status) report_status=1; shift ;;
+        --smoke-test) smoke_arg=--smoke-test; shift ;;
         -h|--help) usage_check; exit 0 ;;
         *) usage_check >&2; exit 2 ;;
     esac
@@ -51,14 +53,15 @@ for config in Debug Release; do
     build_all "$config"
     test_out="$(run_tests "$OUT/bin/$config-$suffix/Hazel-Test/Hazel-Test")"
     printf '%s\n' "$test_out"
+    if [[ -n "$smoke_arg" ]]; then run_smoke "$config"; fi
     line="$(grep -E '^All tests passed \(' <<< "$test_out" | tail -n 1 || true)"
     if [[ -n "$line" ]]; then
         summary="$line"
     fi
 done
-./tools/sanitize.sh
+./tools/sanitize.sh ${smoke_arg:+"$smoke_arg"}
 if [[ "$platform" == macos-arm64 ]]; then
-    ./tools/coverage.sh
+    ./tools/coverage.sh ${smoke_arg:+"$smoke_arg"}
 fi
 echo "Hazel: format, clang-tidy, Debug, Release and sanitizer checks passed."
 
