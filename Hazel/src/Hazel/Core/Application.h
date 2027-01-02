@@ -20,10 +20,10 @@ namespace Hazel
 class Application : private Pinned
 {
 public:
-    Application();
+    explicit Application(const WindowProps& props = {});
     virtual ~Application();
 
-    void Run();
+    void Run(unsigned int frameLimit = 0);
 
     void OnEvent(Event& e);
 
@@ -58,5 +58,5 @@ private:
 };
 
 // To be defined in CLIENT
-[[nodiscard]] Scope<Application> CreateApplication();
+[[nodiscard]] Scope<Application> CreateApplication(const WindowProps& props);
 } // namespace Hazel

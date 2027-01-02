@@ -121,6 +121,19 @@ build_all() {
     build_target "$1" Sandbox
 }
 
+parse_smoke() {
+    smoke=0
+    case "${1:-}" in
+        --smoke-test) smoke=1; shift ;;
+        -h|--help) usage "[--smoke-test]" 0 ;;
+    esac
+    [[ $# == 0 ]] || usage "[--smoke-test]" 2
+}
+
+run_smoke() {
+    python3 "$ROOT/tools/run-smoke.py" "$OUT/bin/$1-$suffix/Sandbox/Sandbox"
+}
+
 run_tests() {
     local result
     # Run outside the repository root to exercise executable-relative asset lookup.

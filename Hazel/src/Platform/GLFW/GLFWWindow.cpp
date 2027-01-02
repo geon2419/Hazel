@@ -7,6 +7,7 @@
 
 #include "Platform/OpenGL/OpenGLContext.h"
 
+#include <glad/gl.h>
 #include <stdexcept>
 #include <utility>
 
@@ -70,8 +71,10 @@ void GLFWWindow::Init(const WindowProps& props)
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
 
+    glfwWindowHint(GLFW_VISIBLE, props.Visible ? GLFW_TRUE : GLFW_FALSE);
     m_Window = glfwCreateWindow(static_cast<int>(props.Width), static_cast<int>(props.Height), m_Data.Title.c_str(),
                                 nullptr, nullptr);
+    glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
 
     if (!m_Window)
         throw std::runtime_error("Failed to create GLFW window");
@@ -81,7 +84,8 @@ void GLFWWindow::Init(const WindowProps& props)
     m_Context->Init();
 
     glfwSetWindowUserPointer(m_Window, &m_Data);
-    SetVSync(true);
+    SetVSync(props.Visible);
+    m_CheckErrors = !props.Visible;
 
     // NOTE: Set GLFW callbacks
     glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* window, int width, int height) {
@@ -183,6 +187,14 @@ void GLFWWindow::OnUpdate()
 {
     glfwPollEvents();
     m_Context->SwapBuffers();
+    if (m_CheckErrors)
+    {
+        if (const auto error = glGetError(); error != GL_NO_ERROR)
+            throw std::runtime_error("OpenGL error: " + std::to_string(error));
+        const char* message = nullptr;
+        if (glfwGetError(&message) != GLFW_NO_ERROR)
+            throw std::runtime_error(message ? message : "GLFW error");
+    }
 }
 
 void GLFWWindow::SetVSync(bool enabled)

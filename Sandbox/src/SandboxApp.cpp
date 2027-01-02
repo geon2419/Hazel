@@ -193,14 +193,14 @@ private:
 class Sandbox : public Hazel::Application
 {
 public:
-    Sandbox()
+    explicit Sandbox(const Hazel::WindowProps& props) : Application(props)
     {
         // PushLayer(std::make_unique<ExampleLayer>());
         PushLayer(std::make_unique<Sandbox2D>());
     }
 };
 
-Hazel::Scope<Hazel::Application> Hazel::CreateApplication()
+Hazel::Scope<Hazel::Application> Hazel::CreateApplication(const WindowProps& props)
 {
-    return std::make_unique<Sandbox>();
+    return std::make_unique<Sandbox>(props);
 }

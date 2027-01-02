@@ -24,7 +24,12 @@ void ImGuiLayer::OnAttach()
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    Application& app = Application::Get();
+    GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
+    if (glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE)
+        io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    else
+        io.IniFilename = nullptr;
     io.ConfigDpiScaleFonts = true;
     io.ConfigDpiScaleViewports = true;
 
@@ -36,9 +41,6 @@ void ImGuiLayer::OnAttach()
         style.WindowRounding = 0.0f;
         style.Colors[ImGuiCol_WindowBg].w = 1.0f;
     }
-
-    Application& app = Application::Get();
-    GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
 
     // Scale padding once. The GLFW backend handles Retina framebuffer density and per-viewport font DPI.
     const float scale = ImGui_ImplGlfw_GetContentScaleForWindow(window);
