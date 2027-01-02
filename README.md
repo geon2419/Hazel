@@ -134,6 +134,7 @@ Xcode와 Command Line Tools를 설치하고 Xcode의 초기 설정을 마칩니�
 ./tools/tidy.sh --extended   # 추가 진단 포함
 ./tools/sanitize.sh          # ASan + UBSan 빌드 및 테스트
 ./tools/coverage.sh          # macOS: 엔진 코드의 테스트 커버리지와 HTML 보고서
+./tools/coverage.sh --smoke-test  # macOS: 단위 테스트와 실제 렌더링 합산
 ./tools/generate.sh          # Xcode 프로젝트만 생성
 ./tools/generate.sh compilecommands  # build/local-macos/compile_commands.json 생성
 ./tools/build.sh Debug       # Hazel-Test와 Sandbox 빌드
@@ -207,13 +208,27 @@ clang-tidy --verify-config
 clang-tidy -p build/local-macos/tidy Hazel/src/Hazel/Core/Application.cpp
 ```
 
-Debug에서는 자체 코드의 표준 라이브러리 검사를 명시적으로 켭니다(macOS: libc++ Debug, Ubuntu: `_GLIBCXX_ASSERTIONS`). `./tools/sanitize.sh`는 Premake의 `--sanitize` 옵션으로 ASan과 UBSan을 적용하며 오류가 발생하면 실행을 중단합니다. macOS에서는 암시적 정수 변환으로 값이나 부호가 바뀌는 경우도 검사합니다. 결과는 일반 빌드와 분리된 `build/local-macos-sanitized` 또는 `build/local-linux-sanitized`에 저장합니다. Sandbox는 빌드만 하므로 실제 창과 GPU가 필요한 경로는 별도로 확인하세요.
+Debug에서는 자체 코드의 표준 라이브러리 검사를 명시적으로 켭니다(macOS: libc++ Debug, Ubuntu: `_GLIBCXX_ASSERTIONS`). `./tools/sanitize.sh`는 Premake의 `--sanitize` 옵션으로 ASan과 UBSan을 적용하며 오류가 발생하면 실행을 중단합니다. macOS에서는 암시적 정수 변환으로 값이나 부호가 바뀌는 경우도 검사합니다. 결과는 일반 빌드와 분리된 `build/local-macos-sanitized` 또는 `build/local-linux-sanitized`에 저장합니다.
+
+### Sandbox 자동 실행
+
+기본 검사는 그래픽 환경 없이 실행할 수 있도록 Sandbox를 빌드만 합니다. 실제 렌더링을 확인하려면 OpenGL 4.1을 지원하는 데스크톱 세션에서 아래 명령을 사용하세요. 창은 숨기지만 그래픽 컨텍스트가 필요하며 Ubuntu에서는 X11 또는 XWayland가 필요합니다.
+
+```bash
+./tools/check.sh --smoke-test      # Debug, Release, 새니타이저, macOS 커버리지
+./tools/sanitize.sh --smoke-test   # 새니타이저 빌드만 검사
+./build/local-macos/bin/Debug-macosx-AARCH64/Sandbox/Sandbox --smoke-test --frames 10
+```
+
+Sandbox는 인자 없이 실행하면 평소처럼 창을 엽니다. `--smoke-test`는 기본 10프레임을 렌더링하고 종료합니다. `--frames`에는 양의 정수를 지정하세요. 스크립트는 Python 3으로 임시 디렉터리에서 실행하며 60초 초과, 조기 종료, OpenGL·GLFW 오류, 종료 확인 문구 누락을 실패로 처리합니다. 픽셀의 색상이나 배치까지 비교하지는 않습니다.
 
 ### 테스트 커버리지 (macOS arm64)
 
 `./tools/check.sh`는 macOS에서 마지막에 `./tools/coverage.sh`를 실행합니다. 이 스크립트만 따로 실행해도 별도의 Debug 빌드에서 Hazel-Test를 실행하고 Xcode의 LLVM 도구로 `Hazel/src`의 줄·함수·분기 커버리지를 집계합니다. 테스트 코드, Sandbox, 외부 라이브러리는 집계하지 않습니다. 커버리지 비율에 따른 통과 기준은 없습니다.
 
-실행할 때마다 `build/local-macos-coverage/report.XXXXXX/` 아래에 새 결과를 만듭니다. `summary.txt`에서 파일별 수치를 확인하거나 마지막에 출력한 `html/index.html`을 열어 실행되지 않은 줄을 확인하세요.
+`./tools/coverage.sh --smoke-test`는 단위 테스트와 Sandbox의 프로파일을 각각 수집해 병합합니다. 커버리지 빌드에서만 Hazel-Test에 Sandbox 소스도 컴파일해 두 실행 파일이 사용하는 엔진 헤더의 코드까지 같은 기준으로 측정합니다. 단위 테스트는 여전히 Catch2로 시작하며 Sandbox는 별도 프로세스로 실행합니다.
+
+실행할 때마다 `build/local-macos-coverage/report.XXXXXX/` 아래에 새 결과를 만듭니다. `modules.md`에서 모듈별 줄·분기 커버리지와 Sandbox가 추가로 실행한 줄 수를, `summary.txt`에서 파일별 결과를 확인하세요. 합산 모드에서는 단위 테스트만의 결과도 `unit.txt`에 남깁니다. 마지막에 출력한 `html/index.html`을 열면 실행되지 않은 줄을 확인할 수 있습니다.
 
 ### 로컬 검증 결과 GitHub 체크 표시
 

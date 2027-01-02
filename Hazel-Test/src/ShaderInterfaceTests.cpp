@@ -101,4 +101,21 @@ TEST_CASE("Renderer binds the shader before uploading scene and object matrices"
     REQUIRE(shader.Matrices[0] == viewProjection);
     REQUIRE(shader.Matrices[1] == transform);
 }
+TEST_CASE("Shader aliases keep the same object alive until the library is destroyed", "[ShaderLibrary]")
+{
+    std::weak_ptr<Shader> observer;
+    {
+        ShaderLibrary library;
+        auto shader = std::make_shared<RecordingShader>();
+        observer = shader;
+        library.Add(shader);
+        library.Add("alias", shader);
+        shader.reset();
+        REQUIRE_FALSE(observer.expired());
+        REQUIRE(library.Get("alias") == library.Get("RecordingShader"));
+        REQUIRE_THROWS_AS(library.Add("alias", std::make_shared<RecordingShader>()), std::invalid_argument);
+        REQUIRE(library.Get("alias") == observer.lock());
+    }
+    REQUIRE(observer.expired());
+}
 } // namespace Hazel

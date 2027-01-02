@@ -15,6 +15,7 @@ struct WindowProps
     std::string Title;
     unsigned int Width;
     unsigned int Height;
+    bool Visible = true;
 
     WindowProps(const std::string& title = "Hazel Engine", unsigned int width = 1600, unsigned int height = 900)
         : Title(title), Width(width), Height(height)

@@ -247,8 +247,11 @@ ConsoleProject("Hazel-Test")
 	links { "Catch2" }
 	externalincludedirs { "%{IncludeDir.Catch2}" }
 
-	-- Count unreferenced engine code as uncovered instead of omitting it from the report.
+	-- Use one coverage map for both profiles. Include inline calls made only by the
+	-- client and count unreferenced engine objects instead of omitting them.
 	filter { "system:macosx", "options:coverage" }
+		files { "Sandbox/src/**.cpp" }
+		defines { "HZ_COVERAGE_CLIENT_MAP" }
 		linkoptions { "-Wl,-force_load,bin/" .. outputdir .. "/Hazel/libHazel.a" }
 
 filter {}

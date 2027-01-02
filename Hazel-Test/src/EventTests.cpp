@@ -87,4 +87,43 @@ TEST_CASE("Event ToString and stream output include payload", "[Event]")
     stream << resizeEvent;
     REQUIRE(stream.str() == "WindowResizeEvent: 1024, 768");
 }
+TEST_CASE("Key events distinguish repeats, release and typed code points", "[Event]")
+{
+    KeyPressedEvent press(65, 2);
+    KeyReleasedEvent release(65);
+    KeyTypedEvent typed(0xAC00);
+    REQUIRE(press.GetRepeatCount() == 2);
+    REQUIRE(release.GetKeyCode() == press.GetKeyCode());
+    REQUIRE(release.GetEventType() == EventType::KeyReleased);
+    REQUIRE(release.ToString() == "KeyReleasedEvent: 65");
+    REQUIRE(typed.GetKeyCode() == 0xAC00);
+    REQUIRE(typed.GetEventType() == EventType::KeyTyped);
+    REQUIRE(typed.ToString() == "KeyTypedEvent: 44032");
+}
+
+TEST_CASE("Mouse button release cannot trigger a press handler", "[Event]")
+{
+    MouseButtonPressedEvent press(2);
+    MouseButtonReleasedEvent release(2);
+    REQUIRE(press.GetMouseButton() == release.GetMouseButton());
+    REQUIRE(press.IsInCategory(EventCategoryMouse));
+    REQUIRE(release.IsInCategory(EventCategoryInput));
+    REQUIRE(press.ToString() == "MouseButtonPressedEvent: 2");
+    REQUIRE(release.ToString() == "MouseButtonReleasedEvent: 2");
+    EventDispatcher dispatcher(release);
+    REQUIRE_FALSE(dispatcher.Dispatch<MouseButtonPressedEvent>([](const auto&) { return true; }));
+    REQUIRE(dispatcher.Dispatch<MouseButtonReleasedEvent>([](const auto& e) { return e.GetMouseButton() == 2; }));
+    REQUIRE(release.IsHandled());
+}
+
+TEST_CASE("Mouse movement and scrolling preserve signed fractional coordinates", "[Event]")
+{
+    MouseMovedEvent move(-2.5f, 0.25f);
+    MouseScrolledEvent scroll(1.5f, -0.5f);
+    REQUIRE(move.GetX() == -2.5f);
+    REQUIRE(move.GetY() == 0.25f);
+    REQUIRE(move.ToString() == "MouseMovedEvent: -2.5, 0.25");
+    REQUIRE(scroll.GetXOffset() == 1.5f);
+    REQUIRE(scroll.GetYOffset() == -0.5f);
+}
 } // namespace Hazel

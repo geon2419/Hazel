@@ -12,11 +12,11 @@ namespace Hazel
 
 Application* Application::s_Instance = nullptr;
 
-Application::Application()
+Application::Application(const WindowProps& props)
 {
     if (s_Instance)
         throw std::logic_error("Application already exists");
-    m_Window = Window::Create();
+    m_Window = Window::Create(props);
     m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
 
     Renderer::Init();
@@ -70,10 +70,13 @@ void Application::OnEvent(Event& e)
     }
 }
 
-void Application::Run()
+void Application::Run(unsigned int frameLimit)
 {
+    const bool bounded = frameLimit != 0;
     while (m_Running)
     {
+        if (bounded && m_Minimized)
+            throw std::runtime_error("Cannot render a bounded run while minimized");
         float time = static_cast<float>(glfwGetTime()); // TODO: Platform::GetTime()
         Timestep timestep = time - m_LastFrameTime;
         m_LastFrameTime = time;
@@ -91,7 +94,11 @@ void Application::Run()
         m_ImGuiLayer->End();
 
         m_Window->OnUpdate();
+        if (bounded && --frameLimit == 0)
+            return;
     }
+    if (bounded)
+        throw std::runtime_error("Application closed before completing the requested frames");
 }
 
 bool Application::OnWindowClose(WindowCloseEvent&)

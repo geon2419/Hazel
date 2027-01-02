@@ -49,6 +49,7 @@ private:
 
 private:
     GLFWwindow* m_Window;
+    bool m_CheckErrors = false;
     std::unique_ptr<GraphicsContext> m_Context;
 
     struct WindowData
